@@ -1,5 +1,17 @@
 # unraid-cloudflared
 
+<p>
+  <a href="https://github.com/kieran-tanner-9/unraid-cloudflared/releases"><img alt="Release" src="https://img.shields.io/github/v/release/kieran-tanner-9/unraid-cloudflared?style=flat-square"></a>
+  <a href="https://github.com/kieran-tanner-9/unraid-cloudflared/commits/main"><img alt="Last Commit" src="https://img.shields.io/github/last-commit/kieran-tanner-9/unraid-cloudflared/main?style=flat-square"></a>
+  <a href="https://github.com/kieran-tanner-9/unraid-cloudflared/actions/workflows/release.yml"><img alt="Release Build" src="https://img.shields.io/github/actions/workflow/status/kieran-tanner-9/unraid-cloudflared/release.yml?label=release&style=flat-square"></a>
+  <a href="https://github.com/kieran-tanner-9/unraid-cloudflared/actions/workflows/auto-update-plugin.yml"><img alt="Auto-Update" src="https://img.shields.io/github/actions/workflow/status/kieran-tanner-9/unraid-cloudflared/auto-update-plugin.yml?branch=main&label=auto-update&style=flat-square"></a>
+  <a href="https://github.com/kieran-tanner-9/unraid-cloudflared/issues"><img alt="Issues" src="https://img.shields.io/github/issues-raw/kieran-tanner-9/unraid-cloudflared?style=flat-square"></a>
+  <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/github/license/kieran-tanner-9/unraid-cloudflared?style=flat-square"></a>
+  <img alt="Unraid Plugin" src="https://img.shields.io/badge/Unraid-Plugin-F15A2C?style=flat-square&logo=unraid&logoColor=white">
+  <img alt="Cloudflare Tunnel" src="https://img.shields.io/badge/Cloudflare-Tunnel-111111?style=flat-square&logo=cloudflare&logoColor=F38020">
+  <a href="https://buymeacoffee.com/kierantanner9"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat-square&logo=buy-me-a-coffee&logoColor=black"></a>
+</p>
+
 A native **Unraid OS plugin** for [Cloudflare Tunnel (`cloudflared`)](https://github.com/cloudflare/cloudflared), built so you can still reach your Unraid server remotely even when the array or Docker cannot start (for example, after a failed drive or during array maintenance).
 
 Based on [mmatongo/unraid-cloudflared](https://github.com/mmatongo/unraid-cloudflared), with automatic security updates, USB flash persistence, automatic rollback, Docker co-existence, a custom replica hostname option, and a simple first-time setup wizard.
