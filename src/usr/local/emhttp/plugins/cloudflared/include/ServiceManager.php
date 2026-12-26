@@ -130,11 +130,12 @@ class ServiceManager {
             }
         }
 
-        $metrics = (string)$this->config->get('TUNNEL_METRICS', '127.0.0.1:0');
+        $metricsEnabled = $this->config->get('TUNNEL_METRICS_ENABLED', 'disabled') === 'enabled';
+        $metrics = (string)$this->config->get('TUNNEL_METRICS', '0.0.0.0:46495');
         $metricsPort = 0;
         $metricsPortInUse = false;
 
-        if (preg_match('/:(\d+)$/', $metrics, $m)) {
+        if ($metricsEnabled && preg_match('/:(\d+)$/', $metrics, $m)) {
             $metricsPort = (int)$m[1];
             if ($metricsPort > 0 && !$this->isRunning()) {
                 $check = $this->execute('ss -H -ltn "sport = :' . $metricsPort . '"');
@@ -146,6 +147,7 @@ class ServiceManager {
 
         return [
             'docker_cloudflared_running' => $dockerRunning,
+            'metrics_enabled' => $metricsEnabled,
             'metrics_endpoint' => $metrics,
             'metrics_port' => $metricsPort,
             'metrics_port_in_use' => $metricsPortInUse,

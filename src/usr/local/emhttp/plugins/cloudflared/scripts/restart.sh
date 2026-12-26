@@ -31,7 +31,8 @@ load_config() {
     TUNNEL_EDGE_BIND_ADDRESS=""
     TUNNEL_EDGE_IP_VERSION="auto"
     TUNNEL_GRACE_PERIOD="30s"
-    TUNNEL_METRICS="127.0.0.1:0"
+    TUNNEL_METRICS_ENABLED="disabled"
+    TUNNEL_METRICS="0.0.0.0:46495"
     TUNNEL_LOGLEVEL="info"
     TUNNEL_ORIGIN_CERT=""
     TUNNEL_REPLICA_HOSTNAME=""
@@ -61,7 +62,7 @@ load_config() {
                 SERVICE|TUNNEL_TOKEN|TUNNEL_RETRIES|TUNNEL_REGION|\
                 TUNNEL_TRANSPORT_PROTOCOL|TUNNEL_EDGE_BIND_ADDRESS|\
                 TUNNEL_EDGE_IP_VERSION|TUNNEL_GRACE_PERIOD|\
-                TUNNEL_METRICS|TUNNEL_LOGLEVEL|TUNNEL_ORIGIN_CERT|\
+                TUNNEL_METRICS_ENABLED|TUNNEL_METRICS|TUNNEL_LOGLEVEL|TUNNEL_ORIGIN_CERT|\
                 TUNNEL_REPLICA_HOSTNAME|\
                 AUTO_UPDATE|AUTO_UPDATE_SCHEDULE|AUTO_UPDATE_NOTIFY)
                     printf -v "$key" '%s' "$val"
@@ -157,13 +158,14 @@ start_daemon() {
 
     log "Starting $DAEMON..."
 
-    local effective_metrics="$TUNNEL_METRICS"
-    if [ -n "$effective_metrics" ]; then
+    local effective_metrics="127.0.0.1:0"
+    if [ "$TUNNEL_METRICS_ENABLED" = "enabled" ]; then
+        effective_metrics="${TUNNEL_METRICS:-0.0.0.0:46495}"
         local metrics_port="${effective_metrics##*:}"
         if [[ "$metrics_port" =~ ^[0-9]+$ ]] && [ "$metrics_port" -gt 0 ]; then
             if is_port_in_use "$metrics_port"; then
-                log "WARN: Metrics port $metrics_port is already in use (e.g. by a Docker container) — falling back to 127.0.0.1:0 so the tunnel still starts"
-                effective_metrics="127.0.0.1:0"
+                log "ERROR: Metrics port $metrics_port is already in use by another service (such as Unraid or Docker). Choose a different port or turn Prometheus Metrics Off in Settings."
+                return 1
             fi
         fi
     fi

@@ -12,9 +12,9 @@ Based on [mmatongo/unraid-cloudflared](https://github.com/mmatongo/unraid-cloudf
 
 ## Key Features
 
-- **3-Step Quick Setup Wizard:** On a fresh install (before a token is saved), the WebGUI walks you through pasting your Tunnel Token, setting an optional Replica Hostname & Metrics Port, and choosing your auto-update schedule. Once set up, extra tuning options live neatly under a collapsible **Advanced Tunnel Settings** section.
+- **3-Step Quick Setup Wizard:** On a fresh install (before a token is saved), the WebGUI walks you through pasting your Tunnel Token, setting an optional Replica Hostname, choosing whether to expose Prometheus Metrics (**Off** by default), and setting your auto-update schedule. Once set up, extra tuning options live neatly under a collapsible **Advanced Tunnel Settings** section.
 - **Custom Replica Hostname:** Optionally set a custom **Replica Hostname** so you can easily tell this plugin apart from a Docker replica in Cloudflare Zero Trust (**Tunnels → Replicas**). It runs `cloudflared` inside a private Linux UTS namespace (`unshare --uts`), so your Unraid server's actual hostname is never changed.
-- **Automatic Metrics Port & Clash Protection:** New installs default `TUNNEL_METRICS` to `127.0.0.1:0`, letting Linux pick a free port automatically so it never clashes with Docker. If you configure a fixed port that is already in use, the WebGUI shows a live warning with a one-click **Use Auto Port** button, and the startup script automatically falls back to `127.0.0.1:0` so your backup tunnel always starts.
+- **Opt-in Prometheus Metrics & Port Clash Protection:** Prometheus Metrics is **Off** by default (keeping `cloudflared`'s internal listener loopback-only so it never clashes with the Unraid WebGUI or host-network Docker containers). If you choose to turn it **On** and pick a port that is already in use, the WebGUI warns you immediately with a one-click **Turn Metrics Off** button and startup refuses to collide silently.
 - **Live Docker Co-Existence Banner:** Automatically detects when a Docker `cloudflared` container is running on the same Unraid server and confirms both are safely isolated.
 
 ## Automatic Security Updates

@@ -13,20 +13,20 @@ function skipWizard() {
     $('#settings').fadeIn(150);
 }
 
-function useAutoMetricsPort() {
-    showAlert('info', 'Switching Metrics Endpoint to 127.0.0.1:0 (Auto)...');
+function disableMetrics() {
+    showAlert('info', 'Turning Prometheus Metrics Off...');
     $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
         csrf_token: getCsrfToken(),
         action: 'apply',
         config: {
-            TUNNEL_METRICS: '127.0.0.1:0'
+            TUNNEL_METRICS_ENABLED: 'disabled'
         }
     }, function(response) {
         if (response && response.success) {
-            showAlert('success', 'Metrics Endpoint updated to 127.0.0.1:0 (Auto).');
+            showAlert('success', 'Prometheus Metrics turned Off (loopback-only).');
             setTimeout(function() { window.location.reload(); }, 600);
         } else {
-            showAlert('error', (response && response.message) ? response.message : 'Failed to update Metrics Endpoint');
+            showAlert('error', (response && response.message) ? response.message : 'Failed to update Metrics setting');
         }
     }, 'json')
     .fail(function(jqXHR, textStatus, errorThrown) {
@@ -96,11 +96,13 @@ $(function() {
         $('#btnWizardSubmit').prop('disabled', true);
         showAlert('info', 'Saving configuration and starting Cloudflared...');
 
+        const metricsEnabled = $('#wiz_metrics_enabled').val();
         const config = {
             SERVICE: 'enabled',
             TUNNEL_TOKEN: token,
             TUNNEL_REPLICA_HOSTNAME: $.trim($('#wiz_hostname').val()),
-            TUNNEL_METRICS: $.trim($('#wiz_metrics').val()) || '127.0.0.1:0',
+            TUNNEL_METRICS_ENABLED: metricsEnabled,
+            TUNNEL_METRICS: $.trim($('#wiz_metrics').val()) || '0.0.0.0:46495',
             AUTO_UPDATE: $('#wiz_autoupdate').val(),
             AUTO_UPDATE_SCHEDULE: $('#wiz_schedule').val(),
             AUTO_UPDATE_NOTIFY: 'enabled'
@@ -161,6 +163,21 @@ $(function() {
 
     const initialState = $('#service_toggle').val() === 'enabled';
     $('#tunnel_settings').toggle(initialState);
+
+    $('#wiz_metrics_enabled').change(function() {
+        const enabled = $(this).val() === 'enabled';
+        if (enabled) {
+            $('#wiz_metrics_port_wrap').slideDown(200);
+        } else {
+            $('#wiz_metrics_port_wrap').slideUp(200);
+        }
+    });
+
+    $('#metrics_enabled_toggle').change(function() {
+        const enabled = $(this).val() === 'enabled';
+        $('.metrics-endpoint-row').toggle(enabled);
+        $('#btnApply').prop('disabled', false);
+    });
 
     $('#service_toggle').change(function() {
         const enabled = $(this).val() === 'enabled';

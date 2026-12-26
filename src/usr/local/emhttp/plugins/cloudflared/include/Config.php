@@ -15,6 +15,7 @@ class Config {
         'TUNNEL_EDGE_BIND_ADDRESS',
         'TUNNEL_EDGE_IP_VERSION',
         'TUNNEL_GRACE_PERIOD',
+        'TUNNEL_METRICS_ENABLED',
         'TUNNEL_METRICS',
         'TUNNEL_LOGLEVEL',
         'TUNNEL_ORIGIN_CERT',
@@ -47,7 +48,8 @@ class Config {
             'TUNNEL_EDGE_BIND_ADDRESS' => '',
             'TUNNEL_EDGE_IP_VERSION' => 'auto',
             'TUNNEL_GRACE_PERIOD' => '30s',
-            'TUNNEL_METRICS' => '127.0.0.1:0',
+            'TUNNEL_METRICS_ENABLED' => 'disabled',
+            'TUNNEL_METRICS' => '0.0.0.0:46495',
             'TUNNEL_LOGLEVEL' => 'info',
             'TUNNEL_ORIGIN_CERT' => '',
             'TUNNEL_REPLICA_HOSTNAME' => '',
@@ -161,11 +163,21 @@ class Config {
                 'placeholder' => 'Leave blank to use Unraid hostname',
             ],
             [
+                'name' => 'TUNNEL_METRICS_ENABLED',
+                'label' => 'Expose Prometheus Metrics',
+                'type' => 'select',
+                'options' => [
+                    'disabled' => 'Off (Recommended — avoids port clashes)',
+                    'enabled' => 'On (Expose on chosen port)',
+                ],
+                'help' => 'Off keeps cloudflared\'s internal listener loopback-only so it cannot clash with the Unraid WebGUI or host-network Docker apps. Turn On only if you scrape Prometheus metrics.',
+            ],
+            [
                 'name' => 'TUNNEL_METRICS',
                 'label' => 'Metrics Endpoint',
                 'type' => 'text',
-                'help' => 'Use 127.0.0.1:0 (Auto) to automatically pick a free port and avoid clashes with Docker, or set a fixed address like 0.0.0.0:46495.',
-                'placeholder' => '127.0.0.1:0',
+                'help' => 'Address and port to expose Prometheus metrics on (e.g. 0.0.0.0:46495). Choose a port not used by Unraid or Docker.',
+                'placeholder' => '0.0.0.0:46495',
             ],
         ];
     }
