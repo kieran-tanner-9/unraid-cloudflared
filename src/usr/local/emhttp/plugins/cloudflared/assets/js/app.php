@@ -103,6 +103,7 @@ $(function() {
             TUNNEL_REPLICA_HOSTNAME: $.trim($('#wiz_hostname').val()),
             TUNNEL_METRICS_ENABLED: metricsEnabled,
             TUNNEL_METRICS: $.trim($('#wiz_metrics').val()) || '0.0.0.0:46495',
+            TUNNEL_METRICS_CONFLICT: $('#wiz_metrics_conflict').val() || 'disable_temp',
             AUTO_UPDATE: $('#wiz_autoupdate').val(),
             AUTO_UPDATE_SCHEDULE: $('#wiz_schedule').val(),
             AUTO_UPDATE_NOTIFY: 'enabled'

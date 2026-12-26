@@ -147,6 +147,7 @@ TUNNEL_EDGE_IP_VERSION="auto"
 TUNNEL_GRACE_PERIOD="30s"
 TUNNEL_METRICS_ENABLED="disabled"
 TUNNEL_METRICS="0.0.0.0:46495"
+TUNNEL_METRICS_CONFLICT="disable_temp"
 TUNNEL_LOGLEVEL="info"
 TUNNEL_ORIGIN_CERT=""
 TUNNEL_REPLICA_HOSTNAME=""
@@ -158,6 +159,7 @@ EOF
 else
     # Ensure new settings exist on upgrades
     grep -q '^TUNNEL_METRICS_ENABLED=' "$CFG_FILE" || echo 'TUNNEL_METRICS_ENABLED="disabled"' >> "$CFG_FILE"
+    grep -q '^TUNNEL_METRICS_CONFLICT=' "$CFG_FILE" || echo 'TUNNEL_METRICS_CONFLICT="disable_temp"' >> "$CFG_FILE"
     grep -q '^TUNNEL_REPLICA_HOSTNAME=' "$CFG_FILE" || echo 'TUNNEL_REPLICA_HOSTNAME=""' >> "$CFG_FILE"
     grep -q '^AUTO_UPDATE=' "$CFG_FILE" || echo 'AUTO_UPDATE="enabled"' >> "$CFG_FILE"
     grep -q '^AUTO_UPDATE_SCHEDULE=' "$CFG_FILE" || echo 'AUTO_UPDATE_SCHEDULE="daily"' >> "$CFG_FILE"

@@ -4,7 +4,7 @@
 <PLUGIN
   name="cloudflared"
   author="Kieran Tanner"
-  version="2026.12.2d"
+  version="2026.12.2e"
   launch="Settings/Cloudflared"
   pluginURL="https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.plg"
   support="https://github.com/kieran-tanner-9/unraid-cloudflared/issues"
@@ -14,7 +14,7 @@
 
 <CHANGES>
 <![CDATA[
-###2026.12.2d###
+###2026.12.2e###
 
 - Bundled cloudflared 2026.12.2 (SHA256 verified)
 - Native Unraid OS plugin (starts on boot independent of array and Docker)
@@ -28,9 +28,9 @@
 <SHA256>758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2</SHA256>
 </FILE>
 
-<FILE Name="/boot/config/plugins/cloudflared/cloudflared-utils-1.2.1-noarch-1.txz">
-<URL>https://github.com/kieran-tanner-9/unraid-cloudflared/releases/download/2026.12.2d/cloudflared-utils-1.2.1-noarch-1.txz</URL>
-<SHA256>985806005c105437ed5ff696595284f04c23a3b8e29b91ec87f90e127248fd6f</SHA256>
+<FILE Name="/boot/config/plugins/cloudflared/cloudflared-utils-1.2.2-noarch-1.txz">
+<URL>https://github.com/kieran-tanner-9/unraid-cloudflared/releases/download/2026.12.2e/cloudflared-utils-1.2.2-noarch-1.txz</URL>
+<SHA256>70df8121b55af3e3e97ebc0064db0e6daa9f447655479edecb47953e35c34c85</SHA256>
 </FILE>
 
 <!--
@@ -147,6 +147,7 @@ TUNNEL_EDGE_IP_VERSION="auto"
 TUNNEL_GRACE_PERIOD="30s"
 TUNNEL_METRICS_ENABLED="disabled"
 TUNNEL_METRICS="0.0.0.0:46495"
+TUNNEL_METRICS_CONFLICT="disable_temp"
 TUNNEL_LOGLEVEL="info"
 TUNNEL_ORIGIN_CERT=""
 TUNNEL_REPLICA_HOSTNAME=""
@@ -158,6 +159,7 @@ EOF
 else
     # Ensure new settings exist on upgrades
     grep -q '^TUNNEL_METRICS_ENABLED=' "$CFG_FILE" || echo 'TUNNEL_METRICS_ENABLED="disabled"' >> "$CFG_FILE"
+    grep -q '^TUNNEL_METRICS_CONFLICT=' "$CFG_FILE" || echo 'TUNNEL_METRICS_CONFLICT="disable_temp"' >> "$CFG_FILE"
     grep -q '^TUNNEL_REPLICA_HOSTNAME=' "$CFG_FILE" || echo 'TUNNEL_REPLICA_HOSTNAME=""' >> "$CFG_FILE"
     grep -q '^AUTO_UPDATE=' "$CFG_FILE" || echo 'AUTO_UPDATE="enabled"' >> "$CFG_FILE"
     grep -q '^AUTO_UPDATE_SCHEDULE=' "$CFG_FILE" || echo 'AUTO_UPDATE_SCHEDULE="daily"' >> "$CFG_FILE"
@@ -167,7 +169,7 @@ fi
 
 # Install plugin WebGUI & scripts package
 log "Installing package..."
-upgradepkg --install-new --reinstall "$FLASH_DIR/cloudflared-utils-1.2.1-noarch-1.txz"
+upgradepkg --install-new --reinstall "$FLASH_DIR/cloudflared-utils-1.2.2-noarch-1.txz"
 
 # Set proper permissions
 log "Setting permissions..."
@@ -176,14 +178,14 @@ find /usr/local/emhttp/plugins/cloudflared/include -name "*.php" -exec chmod 644
 
 # Create version file
 mkdir -p /var/local/emhttp/plugins/cloudflared
-echo "VERSION=2026.12.2d" > /var/local/emhttp/plugins/cloudflared/cloudflared.ini
+echo "VERSION=2026.12.2e" > /var/local/emhttp/plugins/cloudflared/cloudflared.ini
 echo "BRANCH=main" >> /var/local/emhttp/plugins/cloudflared/cloudflared.ini
 
 # Cleanup old package and versioned binary files (preserving cloudflared-auto* and config/)
 log "Cleaning up old versions..."
 for f in "$FLASH_DIR"/cloudflared-utils-*.txz; do
     [ -e "$f" ] || continue
-    [ "$(basename "$f")" = "cloudflared-utils-1.2.1-noarch-1.txz" ] || rm -f "$f"
+    [ "$(basename "$f")" = "cloudflared-utils-1.2.2-noarch-1.txz" ] || rm -f "$f"
 done
 for f in "$FLASH_DIR"/cloudflared-[0-9]*; do
     [ -e "$f" ] || continue
@@ -218,7 +220,7 @@ log "Installation completed successfully"
 echo ""
 echo "----------------------------------------------------"
 echo " Cloudflared has been installed."
-echo " Version: 2026.12.2d"
+echo " Version: 2026.12.2e"
 echo " Access settings under Settings -> Network Services -> Cloudflared"
 echo "----------------------------------------------------"
 echo ""

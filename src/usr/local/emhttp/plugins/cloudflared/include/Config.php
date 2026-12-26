@@ -17,6 +17,7 @@ class Config {
         'TUNNEL_GRACE_PERIOD',
         'TUNNEL_METRICS_ENABLED',
         'TUNNEL_METRICS',
+        'TUNNEL_METRICS_CONFLICT',
         'TUNNEL_LOGLEVEL',
         'TUNNEL_ORIGIN_CERT',
         'TUNNEL_REPLICA_HOSTNAME',
@@ -50,6 +51,7 @@ class Config {
             'TUNNEL_GRACE_PERIOD' => '30s',
             'TUNNEL_METRICS_ENABLED' => 'disabled',
             'TUNNEL_METRICS' => '0.0.0.0:46495',
+            'TUNNEL_METRICS_CONFLICT' => 'disable_temp',
             'TUNNEL_LOGLEVEL' => 'info',
             'TUNNEL_ORIGIN_CERT' => '',
             'TUNNEL_REPLICA_HOSTNAME' => '',
@@ -178,6 +180,17 @@ class Config {
                 'type' => 'text',
                 'help' => 'Address and port to expose Prometheus metrics on (e.g. 0.0.0.0:46495). Choose a port not used by Unraid or Docker.',
                 'placeholder' => '0.0.0.0:46495',
+            ],
+            [
+                'name' => 'TUNNEL_METRICS_CONFLICT',
+                'label' => 'If Metrics Port Is In Use',
+                'type' => 'select',
+                'options' => [
+                    'disable_temp' => 'Temporarily turn off metrics (Recommended — safest for boot)',
+                    'random_port' => 'Choose a random free port',
+                    'fail' => 'Fail to start',
+                ],
+                'help' => 'What to do if your chosen metrics port is already taken by another service on boot or restart.',
             ],
         ];
     }

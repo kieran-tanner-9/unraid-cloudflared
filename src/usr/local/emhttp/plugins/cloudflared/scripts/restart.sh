@@ -33,6 +33,7 @@ load_config() {
     TUNNEL_GRACE_PERIOD="30s"
     TUNNEL_METRICS_ENABLED="disabled"
     TUNNEL_METRICS="0.0.0.0:46495"
+    TUNNEL_METRICS_CONFLICT="disable_temp"
     TUNNEL_LOGLEVEL="info"
     TUNNEL_ORIGIN_CERT=""
     TUNNEL_REPLICA_HOSTNAME=""
@@ -62,7 +63,7 @@ load_config() {
                 SERVICE|TUNNEL_TOKEN|TUNNEL_RETRIES|TUNNEL_REGION|\
                 TUNNEL_TRANSPORT_PROTOCOL|TUNNEL_EDGE_BIND_ADDRESS|\
                 TUNNEL_EDGE_IP_VERSION|TUNNEL_GRACE_PERIOD|\
-                TUNNEL_METRICS_ENABLED|TUNNEL_METRICS|TUNNEL_LOGLEVEL|TUNNEL_ORIGIN_CERT|\
+                TUNNEL_METRICS_ENABLED|TUNNEL_METRICS|TUNNEL_METRICS_CONFLICT|TUNNEL_LOGLEVEL|TUNNEL_ORIGIN_CERT|\
                 TUNNEL_REPLICA_HOSTNAME|\
                 AUTO_UPDATE|AUTO_UPDATE_SCHEDULE|AUTO_UPDATE_NOTIFY)
                     printf -v "$key" '%s' "$val"
@@ -162,10 +163,25 @@ start_daemon() {
     if [ "$TUNNEL_METRICS_ENABLED" = "enabled" ]; then
         effective_metrics="${TUNNEL_METRICS:-0.0.0.0:46495}"
         local metrics_port="${effective_metrics##*:}"
+        local metrics_host="${effective_metrics%:*}"
+        [ -z "$metrics_host" ] && metrics_host="0.0.0.0"
+
         if [[ "$metrics_port" =~ ^[0-9]+$ ]] && [ "$metrics_port" -gt 0 ]; then
             if is_port_in_use "$metrics_port"; then
-                log "ERROR: Metrics port $metrics_port is already in use by another service (such as Unraid or Docker). Choose a different port or turn Prometheus Metrics Off in Settings."
-                return 1
+                case "$TUNNEL_METRICS_CONFLICT" in
+                    fail)
+                        log "ERROR: Metrics port $metrics_port is already in use by another service (such as Unraid or Docker). Refusing to start as configured (TUNNEL_METRICS_CONFLICT=fail)."
+                        return 1
+                        ;;
+                    random_port)
+                        log "WARN: Metrics port $metrics_port is already in use — choosing a random free port (${metrics_host}:0) so the tunnel still starts"
+                        effective_metrics="${metrics_host}:0"
+                        ;;
+                    disable_temp|*)
+                        log "WARN: Metrics port $metrics_port is already in use — temporarily turning off external metrics (loopback-only 127.0.0.1:0) so the tunnel stays up"
+                        effective_metrics="127.0.0.1:0"
+                        ;;
+                esac
             fi
         fi
     fi

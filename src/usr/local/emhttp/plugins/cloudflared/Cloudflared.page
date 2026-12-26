@@ -117,9 +117,21 @@ $show_wizard = !$token_configured && (($_GET['mode'] ?? '') !== 'full');
                         </div>
                     </div>
                     <div id="wiz_metrics_port_wrap" style="display:none; margin-top:12px;">
-                        <label for="wiz_metrics" style="display:block; font-weight:bold; margin-bottom:4px;">Metrics Endpoint (address:port)</label>
-                        <input type="text" id="wiz_metrics" name="TUNNEL_METRICS" class="input-field" value="0.0.0.0:46495" placeholder="0.0.0.0:46495">
-                        <div class="help-text">Choose a port that is not used by the Unraid WebGUI or any host-network Docker containers.</div>
+                        <div class="wizard-inline-grid">
+                            <div>
+                                <label for="wiz_metrics">Metrics Endpoint (address:port)</label>
+                                <input type="text" id="wiz_metrics" name="TUNNEL_METRICS" class="input-field" value="0.0.0.0:46495" placeholder="0.0.0.0:46495">
+                            </div>
+                            <div>
+                                <label for="wiz_metrics_conflict">If Port Is Taken</label>
+                                <select id="wiz_metrics_conflict" name="TUNNEL_METRICS_CONFLICT" class="input-field">
+                                    <option value="disable_temp" selected>Temporarily turn off metrics (Recommended)</option>
+                                    <option value="random_port">Choose a random free port</option>
+                                    <option value="fail">Fail to start</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="help-text">Choose a port not used by Unraid or host-network Docker containers. Temporarily turning off metrics is safest to ensure your tunnel always starts on boot.</div>
                     </div>
                 </div>
             </div>
@@ -218,7 +230,7 @@ $show_wizard = !$token_configured && (($_GET['mode'] ?? '') !== 'full');
                     <div class="form-grid" style="margin-top:15px">
                         <?php foreach ($config->getBasicSettingsFields() as $field): ?>
                         <?php
-                            $isMetricsInput = ($field['name'] === 'TUNNEL_METRICS');
+                            $isMetricsInput = ($field['name'] === 'TUNNEL_METRICS' || $field['name'] === 'TUNNEL_METRICS_CONFLICT');
                             $metricsRowStyle = ($isMetricsInput && $config->get('TUNNEL_METRICS_ENABLED') !== 'enabled') ? 'display:none;' : '';
                             $metricsRowClass = $isMetricsInput ? 'metrics-endpoint-row' : '';
                         ?>
