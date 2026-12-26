@@ -49,15 +49,10 @@ Based on [mmatongo/unraid-cloudflared](https://github.com/mmatongo/unraid-cloudf
 3. Click **Install**.
 4. Open **Settings** → **Network Services** → **Cloudflared** and follow the 3-step Quick Setup.
 
-## Local Build
+## Uninstall
 
-```bash
-# Full build (downloads and SHA256-verifies cloudflared, builds deterministic .txz, generates plugin/cloudflared.plg)
-python3 build.py
-
-# Offline/local package build (skips downloading the Linux binary)
-python3 build.py --skip-download
-
-# Fetch the latest cloudflared release version and SHA256, then rebuild
-python3 build.py --fetch-latest
-```
+1. In your Unraid WebGUI, go to **Plugins** and click **Remove** next to **Cloudflared**.
+2. Your configuration and logs are kept by default in case you reinstall later. To delete everything completely, run this in the Unraid terminal:
+   ```bash
+   rm -rf /boot/config/plugins/cloudflared /var/log/cloudflared
+   ```
