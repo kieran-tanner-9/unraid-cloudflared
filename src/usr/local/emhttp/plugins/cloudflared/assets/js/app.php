@@ -3,6 +3,13 @@ function getCsrfToken() {
     return window.CLOUDFLARED_CSRF_TOKEN || $('input[name="csrf_token"]').val() || '';
 }
 
+function isValidReplicaHostname(value) {
+    if (!value) {
+        return true;
+    }
+    return /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(value);
+}
+
 function showAlert(type, message) {
     const $alert = $('#cfAlert');
     $alert.removeClass('info success error').addClass(type).text(message).fadeIn(150);
@@ -93,6 +100,12 @@ $(function() {
             return;
         }
 
+        const hostname = $.trim($('#wiz_hostname').val());
+        if (!isValidReplicaHostname(hostname)) {
+            showAlert('error', 'Replica Hostname must be a single word or separated by hyphens (-) using letters and numbers only (e.g. tower or tower-backup).');
+            return;
+        }
+
         $('#btnWizardSubmit').prop('disabled', true);
         showAlert('info', 'Saving configuration and starting Cloudflared...');
 
@@ -100,7 +113,7 @@ $(function() {
         const config = {
             SERVICE: 'enabled',
             TUNNEL_TOKEN: token,
-            TUNNEL_REPLICA_HOSTNAME: $.trim($('#wiz_hostname').val()),
+            TUNNEL_REPLICA_HOSTNAME: hostname,
             TUNNEL_METRICS_ENABLED: metricsEnabled,
             TUNNEL_METRICS: $.trim($('#wiz_metrics').val()) || '0.0.0.0:46495',
             TUNNEL_METRICS_CONFLICT: $('#wiz_metrics_conflict').val() || 'disable_temp',
@@ -138,6 +151,14 @@ $(function() {
         formData.forEach(function(item) {
             config[item.name] = item.value;
         });
+
+        const settingsHostname = $.trim(config.TUNNEL_REPLICA_HOSTNAME || '');
+        if (!isValidReplicaHostname(settingsHostname)) {
+            $('#btnApply').prop('disabled', false);
+            showAlert('error', 'Replica Hostname must be a single word or separated by hyphens (-) using letters and numbers only (e.g. tower or tower-backup).');
+            return;
+        }
+        config.TUNNEL_REPLICA_HOSTNAME = settingsHostname;
 
         $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
             csrf_token: getCsrfToken(),

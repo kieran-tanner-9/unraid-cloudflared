@@ -165,8 +165,8 @@ class Config {
                 'name' => 'TUNNEL_REPLICA_HOSTNAME',
                 'label' => 'Replica Hostname',
                 'type' => 'text',
-                'help' => 'Optional. Custom hostname shown in the Cloudflare Zero Trust Tunnels → Replicas table (defaults to your Unraid hostname). Isolated to cloudflared only; does not change your Unraid server hostname.',
-                'placeholder' => 'Leave blank to use Unraid hostname',
+                'help' => 'Optional. Custom hostname shown in Cloudflare Zero Trust (Tunnels → Replicas). Use a single word or hyphen-separated words (e.g. tower or tower-backup) — no spaces. Does not change your Unraid server hostname.',
+                'placeholder' => 'e.g. tower or tower-backup',
             ],
             [
                 'name' => 'TUNNEL_METRICS_ENABLED',

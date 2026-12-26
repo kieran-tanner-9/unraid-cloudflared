@@ -106,7 +106,14 @@ $show_wizard = !$token_configured && (($_GET['mode'] ?? '') !== 'full');
                     <div class="wizard-inline-grid">
                         <div>
                             <label for="wiz_hostname">Replica Hostname (optional)</label>
-                            <input type="text" id="wiz_hostname" name="TUNNEL_REPLICA_HOSTNAME" class="input-field" placeholder="<?=htmlspecialchars(gethostname() ?: 'unraid-backup', ENT_QUOTES, 'UTF-8')?>-plugin">
+                            <input type="text"
+                                   id="wiz_hostname"
+                                   name="TUNNEL_REPLICA_HOSTNAME"
+                                   class="input-field"
+                                   pattern="[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+                                   title="Use a single word or words separated by hyphens (-), e.g. tower or tower-backup"
+                                   placeholder="e.g. <?=htmlspecialchars(strtolower(preg_replace('/[^A-Za-z0-9-]+/', '-', gethostname() ?: 'unraid')), ENT_QUOTES, 'UTF-8')?>-backup">
+                            <div class="help-text">One word or hyphen-separated (e.g. <code>tower</code> or <code>tower-backup</code>). No spaces.</div>
                         </div>
                         <div>
                             <label for="wiz_metrics_enabled">Expose Prometheus Metrics</label>

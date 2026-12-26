@@ -202,7 +202,7 @@ start_daemon() {
     [ -n "$TUNNEL_ORIGIN_CERT" ]        && env_args+=("TUNNEL_ORIGIN_CERT=$TUNNEL_ORIGIN_CERT")
 
     if [ -n "$TUNNEL_REPLICA_HOSTNAME" ]; then
-        if [[ ! "$TUNNEL_REPLICA_HOSTNAME" =~ ^[a-zA-Z0-9]([a-zA-Z0-9._-]{0,61}[a-zA-Z0-9])?$ ]]; then
+        if [[ ! "$TUNNEL_REPLICA_HOSTNAME" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]]; then
             log "WARN: Invalid TUNNEL_REPLICA_HOSTNAME '$TUNNEL_REPLICA_HOSTNAME' — using system hostname instead"
             nohup env "${env_args[@]}" "$DAEMON_BIN" tunnel run >> "$LOGFILE" 2>&1 < /dev/null &
         elif command -v unshare >/dev/null 2>&1; then
