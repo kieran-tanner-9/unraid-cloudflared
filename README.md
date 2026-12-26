@@ -2,25 +2,34 @@
 
 A native **Unraid OS plugin** for [Cloudflare Tunnel (`cloudflared`)](https://github.com/cloudflare/cloudflared), built so you can still reach your Unraid server remotely even when the array or Docker cannot start (for example, after a failed drive or during array maintenance).
 
-Based on [mmatongo/unraid-cloudflared](https://github.com/mmatongo/unraid-cloudflared), with automatic security updates, USB flash persistence, automatic rollback, and extra security hardening.
+Based on [mmatongo/unraid-cloudflared](https://github.com/mmatongo/unraid-cloudflared), with automatic security updates, USB flash persistence, automatic rollback, Docker co-existence, a custom replica hostname option, and a simple first-time setup wizard.
 
 ## Why Use a Plugin Instead of Docker?
 
 - **Starts on boot before the array or Docker:** Unraid loads `.plg` plugins straight from your USB flash drive (`/boot/config/plugins/`) during system startup, without needing your array, cache pools, or Docker service.
 - **Keeps remote access working when things go wrong:** Even if drives fail and Docker containers cannot start, your Cloudflare Tunnel stays online so you can still access the Unraid WebGUI or SSH to fix the problem.
+- **Safe to run alongside Docker as a backup replica:** If you already run `cloudflared` in Docker, you can run this plugin side by side on the same server for high availability. Process checks are isolated to the native host binary (`/usr/local/sbin/cloudflared`) and ignore Docker/containerd/LXC cgroups, so installing, stopping, updating, or removing the plugin will never touch your Docker container.
+
+## Key Features
+
+- **3-Step Quick Setup Wizard:** On a fresh install (before a token is saved), the WebGUI walks you through pasting your Tunnel Token, setting an optional Replica Hostname & Metrics Port, and choosing your auto-update schedule. Once set up, extra tuning options live neatly under a collapsible **Advanced Tunnel Settings** section.
+- **Custom Replica Hostname:** Optionally set a custom **Replica Hostname** so you can easily tell this plugin apart from a Docker replica in Cloudflare Zero Trust (**Tunnels → Replicas**). It runs `cloudflared` inside a private Linux UTS namespace (`unshare --uts`), so your Unraid server's actual hostname is never changed.
+- **Automatic Metrics Port & Clash Protection:** New installs default `TUNNEL_METRICS` to `127.0.0.1:0`, letting Linux pick a free port automatically so it never clashes with Docker. If you configure a fixed port that is already in use, the WebGUI shows a live warning with a one-click **Use Auto Port** button, and the startup script automatically falls back to `127.0.0.1:0` so your backup tunnel always starts.
+- **Live Docker Co-Existence Banner:** Automatically detects when a Docker `cloudflared` container is running on the same Unraid server and confirms both are safely isolated.
 
 ## Automatic Security Updates
 
 `cloudflared` is kept up to date automatically in two ways:
 
 1. **Built-in On-Server Auto-Updater (enabled by default):**
-   - Runs on Unraid's native cron scheduler (`/boot/config/plugins/cloudflared/cloudflared.cron` via `update_cron`). You can choose **Every 6 Hours**, **Daily**, or **Weekly** in the WebGUI, or click **Update Now** at any time.
+   - Runs on Unraid's native cron scheduler (`/boot/config/plugins/cloudflared/cloudflared.cron` via `update_cron`). You can choose **Every 6 Hours**, **Daily**, or **Weekly** in the WebGUI, or click **Check Now** / **Update Now** at any time.
    - Checks the official `cloudflare/cloudflared` GitHub Releases and **strictly verifies the SHA256 checksum** before installing anything (if the checksum is missing or does not match, the update is cancelled).
    - **Survives reboots:** Verified updates are saved to your USB flash drive (`/boot/config/plugins/cloudflared/cloudflared-auto`). On reboot, the plugin compares the saved version with the bundled version and always boots the newer one, so restarting your server never rolls back a security fix.
    - **Automatic rollback:** If a newly downloaded `cloudflared` binary fails to start, the plugin automatically restores the previous working binary and restarts the tunnel so you are not locked out.
    - Sends Unraid WebGUI notifications when an update succeeds or fails.
-2. **Automated GitHub Releases (GitHub Actions):**
-   - A daily GitHub Actions workflow checks for new `cloudflare/cloudflared` releases, rebuilds `plugin/cloudflared.plg` and the `.txz` package, and publishes a new GitHub Release so Unraid's Plugin Manager can update the plugin itself as well.
+2. **Automated GitHub Releases & Dependabot:**
+   - A daily GitHub Actions workflow checks for new `cloudflare/cloudflared` releases, rebuilds `plugin/cloudflared.plg` and the deterministic `.txz` package, and publishes a new GitHub Release so Unraid's Plugin Manager can update the plugin itself as well.
+   - Dependabot runs weekly to keep the repository's GitHub Actions workflows up to date.
 
 ## Security Hardening
 
@@ -36,13 +45,14 @@ Based on [mmatongo/unraid-cloudflared](https://github.com/mmatongo/unraid-cloudf
    ```text
    https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.plg
    ```
+   *(Or use the latest release asset directly: `https://github.com/kieran-tanner-9/unraid-cloudflared/releases/latest/download/cloudflared.plg`)*
 3. Click **Install**.
-4. Open **Settings** → **Network Services** → **Cloudflared**, enable the service, paste your Cloudflare Zero Trust Tunnel Token, and click **Apply**.
+4. Open **Settings** → **Network Services** → **Cloudflared** and follow the 3-step Quick Setup.
 
 ## Local Build
 
 ```bash
-# Full build (downloads and SHA256-verifies cloudflared, builds .txz, generates plugin/cloudflared.plg)
+# Full build (downloads and SHA256-verifies cloudflared, builds deterministic .txz, generates plugin/cloudflared.plg)
 python3 build.py
 
 # Offline/local package build (skips downloading the Linux binary)
