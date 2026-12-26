@@ -240,7 +240,17 @@ if [ -x "/usr/local/emhttp/plugins/cloudflared/scripts/restart.sh" ]; then
     /usr/local/emhttp/plugins/cloudflared/scripts/restart.sh stop
     sleep 1
 fi
-pkill -x cloudflared 2>/dev/null || true
+
+# Safety cleanup: only stop any remaining host /usr/local/sbin/cloudflared process (never Docker containers)
+for pid in $(pgrep -x cloudflared 2>/dev/null); do
+    if [ -r "/proc/$pid/cgroup" ] && grep -Eq '(docker|containerd|kubepods|lxc)' "/proc/$pid/cgroup" 2>/dev/null; then
+        continue
+    fi
+    exe_path="$(readlink -f "/proc/$pid/exe" 2>/dev/null || true)"
+    if [ "$exe_path" = "/usr/local/sbin/cloudflared" ] || [ "$exe_path" = "/usr/local/sbin/cloudflared (deleted)" ]; then
+        kill "$pid" 2>/dev/null || true
+    fi
+done
 
 log "Removing auto-update cron schedule..."
 rm -f /boot/config/plugins/cloudflared/cloudflared.cron

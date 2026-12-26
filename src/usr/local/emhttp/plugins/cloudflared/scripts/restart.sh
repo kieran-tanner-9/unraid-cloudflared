@@ -71,20 +71,51 @@ load_config() {
     done < "$CONFIG"
 }
 
-get_pid() {
-    if [ -f "$PIDFILE" ]; then
-        local pid
-        pid="$(cat "$PIDFILE" 2>/dev/null | tr -d '[:space:]')"
-        if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
-            if [ ! -r "/proc/$pid/comm" ] || [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = "$DAEMON" ]; then
-                echo "$pid"
-                return 0
+# Verify that a PID belongs to this host plugin's cloudflared process and NOT a Docker container
+is_host_plugin_pid() {
+    local pid="$1"
+    [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+    kill -0 "$pid" 2>/dev/null || return 1
+
+    # On Linux/Unraid, verify via /proc that it is not inside a container and matches our host binary
+    if [ -d "/proc/$pid" ]; then
+        if [ -r "/proc/$pid/cgroup" ] && grep -Eq '(docker|containerd|kubepods|lxc)' "/proc/$pid/cgroup" 2>/dev/null; then
+            return 1
+        fi
+        if [ -r "/proc/$pid/comm" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" != "$DAEMON" ]; then
+            return 1
+        fi
+        if [ -L "/proc/$pid/exe" ]; then
+            local exe_path
+            exe_path="$(readlink -f "/proc/$pid/exe" 2>/dev/null || true)"
+            if [ -n "$exe_path" ] && [ "$exe_path" != "$DAEMON_BIN" ] && [ "$exe_path" != "$DAEMON_BIN (deleted)" ]; then
+                return 1
             fi
         fi
     fi
 
-    # Fallback: exact process name match so scripts containing "cloudflared" are never matched
-    pgrep -x "$DAEMON" 2>/dev/null | head -n 1
+    return 0
+}
+
+get_pid() {
+    if [ -f "$PIDFILE" ]; then
+        local pid
+        pid="$(cat "$PIDFILE" 2>/dev/null | tr -d '[:space:]')"
+        if is_host_plugin_pid "$pid"; then
+            echo "$pid"
+            return 0
+        fi
+    fi
+
+    # Fallback: only match host plugin processes (never Docker containers)
+    local cand
+    for cand in $(pgrep -x "$DAEMON" 2>/dev/null); do
+        if is_host_plugin_pid "$cand"; then
+            echo "$cand"
+            return 0
+        fi
+    done
+    return 1
 }
 
 is_running() {
