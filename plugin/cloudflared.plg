@@ -1,0 +1,280 @@
+<?xml version='1.0' standalone='yes'?>
+<!DOCTYPE PLUGIN>
+
+<PLUGIN
+  name="cloudflared"
+  author="Kieran Tanner"
+  version="2026.12.2"
+  launch="Settings/Cloudflared"
+  pluginURL="https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.plg"
+  support="https://github.com/kieran-tanner-9/unraid-cloudflared/issues"
+  icon="cloudflared.png"
+  min="6.11.5"
+>
+
+<CHANGES>
+<![CDATA[
+###2026.12.2###
+
+- Bundled cloudflared 2026.12.2 (SHA256 verified)
+- Native Unraid OS plugin (starts on boot independent of array and Docker)
+- Built-in automatic security updates with SHA256 verification, USB flash persistence, and automatic rollback
+- Hardened service management (TUNNEL_TOKEN passed via env, safe config parsing, CSRF-protected WebGUI)
+]]>
+</CHANGES>
+
+<FILE Name="/boot/config/plugins/cloudflared/cloudflared-2026.12.2">
+<URL>https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64</URL>
+<SHA256>758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2</SHA256>
+</FILE>
+
+<FILE Name="/boot/config/plugins/cloudflared/cloudflared-utils-1.0.0-noarch-1.txz">
+<URL>https://github.com/kieran-tanner-9/unraid-cloudflared/releases/download/2026.12.2/cloudflared-utils-1.0.0-noarch-1.txz</URL>
+<SHA256>d9f0a59e862e535a183eecb4d9fb4e500a4f76df5a7461b42fca545f44d6b1ec</SHA256>
+</FILE>
+
+<!--
+The 'install' script.
+Runs on plugin install and on every Unraid boot (before the array or Docker starts).
+-->
+<FILE Run="/bin/bash">
+<INLINE>
+<![CDATA[
+log() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $1"
+    logger -t cloudflared-install "$1"
+}
+
+verify_sha256() {
+    local file="$1"
+    local expected="$2"
+    local actual
+    actual="$(sha256sum "$file" | awk '{print $1}')"
+    if [ "$actual" != "$expected" ]; then
+        log "SHA256 verification failed for $file"
+        log "expected: $expected"
+        log "got: $actual"
+        return 1
+    fi
+    return 0
+}
+
+is_newer_version() {
+    local a="$1"
+    local b="$2"
+    [ "$a" = "$b" ] && return 1
+    local highest
+    highest="$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -n 1)"
+    [ "$highest" = "$a" ]
+}
+
+# Stop existing service if running
+if [ -x "/usr/local/emhttp/plugins/cloudflared/scripts/restart.sh" ]; then
+    if /usr/local/emhttp/plugins/cloudflared/scripts/restart.sh status >/dev/null 2>&1; then
+        log "Stopping existing service..."
+        /usr/local/emhttp/plugins/cloudflared/scripts/restart.sh stop
+        sleep 1
+    fi
+fi
+
+# Remove existing plugin directory to ensure clean install
+if [ -d "/usr/local/emhttp/plugins/cloudflared" ]; then
+    log "Removing existing plugin installation..."
+    rm -rf /usr/local/emhttp/plugins/cloudflared
+fi
+
+# Choose between auto-updated binary on USB flash (if newer and valid) vs plugin-bundled binary
+FLASH_DIR="/boot/config/plugins/cloudflared"
+BUNDLED_BIN="$FLASH_DIR/cloudflared-2026.12.2"
+BUNDLED_VER="2026.12.2"
+BUNDLED_SHA="758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2"
+AUTO_BIN="$FLASH_DIR/cloudflared-auto"
+AUTO_VER_FILE="$FLASH_DIR/cloudflared-auto.version"
+AUTO_SHA_FILE="$FLASH_DIR/cloudflared-auto.sha256"
+
+USE_AUTO="false"
+if [ -f "$AUTO_BIN" ] && [ -f "$AUTO_VER_FILE" ] && [ -f "$AUTO_SHA_FILE" ]; then
+    AUTO_VER="$(tr -d '[:space:]' < "$AUTO_VER_FILE")"
+    AUTO_SHA="$(tr -d '[:space:]' < "$AUTO_SHA_FILE")"
+    if [ -n "$AUTO_VER" ] && [ -n "$AUTO_SHA" ] && is_newer_version "$AUTO_VER" "$BUNDLED_VER"; then
+        if verify_sha256 "$AUTO_BIN" "$AUTO_SHA"; then
+            USE_AUTO="true"
+            log "Using newer auto-updated cloudflared binary from USB flash ($AUTO_VER > $BUNDLED_VER)"
+        else
+            log "Auto-updated binary failed SHA256 check; falling back to bundled binary ($BUNDLED_VER)"
+        fi
+    fi
+fi
+
+if [ "$USE_AUTO" = "true" ]; then
+    cp "$AUTO_BIN" /usr/local/sbin/cloudflared || { log "Failed to copy auto-updated cloudflared binary"; exit 1; }
+    chmod 0755 /usr/local/sbin/cloudflared
+    verify_sha256 "/usr/local/sbin/cloudflared" "$AUTO_SHA" || exit 1
+else
+    log "Installing bundled cloudflared binary ($BUNDLED_VER)..."
+    cp "$BUNDLED_BIN" /usr/local/sbin/cloudflared || { log "Failed to copy cloudflared binary"; exit 1; }
+    chmod 0755 /usr/local/sbin/cloudflared
+    verify_sha256 "/usr/local/sbin/cloudflared" "$BUNDLED_SHA" || exit 1
+fi
+
+log "Creating required directories..."
+mkdir -p "$FLASH_DIR/config"
+mkdir -p /var/log/cloudflared
+chmod 755 /var/log/cloudflared
+
+if [ ! -f "/var/log/cloudflared/cloudflared.log" ]; then
+    log "Initializing log file..."
+    touch /var/log/cloudflared/cloudflared.log
+    echo "$(date '+%Y-%m-%d %H:%M:%S') Cloudflared log initialized" > /var/log/cloudflared/cloudflared.log
+fi
+
+chmod 644 /var/log/cloudflared/cloudflared.log
+chown nobody:users /var/log/cloudflared/cloudflared.log
+
+# Create default configuration if it doesn't exist
+CFG_FILE="$FLASH_DIR/config/cloudflared.cfg"
+if [ ! -f "$CFG_FILE" ]; then
+    log "Creating default configuration..."
+    cat > "$CFG_FILE" << 'EOF'
+# Cloudflared configuration
+SERVICE="disabled"
+TUNNEL_TOKEN=""
+TUNNEL_RETRIES="5"
+TUNNEL_REGION=""
+TUNNEL_TRANSPORT_PROTOCOL="auto"
+TUNNEL_EDGE_BIND_ADDRESS=""
+TUNNEL_EDGE_IP_VERSION="auto"
+TUNNEL_GRACE_PERIOD="30s"
+TUNNEL_METRICS="0.0.0.0:46495"
+TUNNEL_LOGLEVEL="info"
+TUNNEL_ORIGIN_CERT=""
+AUTO_UPDATE="enabled"
+AUTO_UPDATE_SCHEDULE="daily"
+AUTO_UPDATE_NOTIFY="enabled"
+EOF
+    chmod 600 "$CFG_FILE"
+else
+    # Ensure new auto-update settings exist on upgrades
+    grep -q '^AUTO_UPDATE=' "$CFG_FILE" || echo 'AUTO_UPDATE="enabled"' >> "$CFG_FILE"
+    grep -q '^AUTO_UPDATE_SCHEDULE=' "$CFG_FILE" || echo 'AUTO_UPDATE_SCHEDULE="daily"' >> "$CFG_FILE"
+    grep -q '^AUTO_UPDATE_NOTIFY=' "$CFG_FILE" || echo 'AUTO_UPDATE_NOTIFY="enabled"' >> "$CFG_FILE"
+    chmod 600 "$CFG_FILE"
+fi
+
+# Install plugin WebGUI & scripts package
+log "Installing package..."
+upgradepkg --install-new --reinstall "$FLASH_DIR/cloudflared-utils-1.0.0-noarch-1.txz"
+
+# Set proper permissions
+log "Setting permissions..."
+chmod 0755 /usr/local/emhttp/plugins/cloudflared/scripts/*.sh
+find /usr/local/emhttp/plugins/cloudflared/include -name "*.php" -exec chmod 644 {} \;
+
+# Create version file
+mkdir -p /var/local/emhttp/plugins/cloudflared
+echo "VERSION=2026.12.2" > /var/local/emhttp/plugins/cloudflared/cloudflared.ini
+echo "BRANCH=main" >> /var/local/emhttp/plugins/cloudflared/cloudflared.ini
+
+# Cleanup old package and versioned binary files (preserving cloudflared-auto* and config/)
+log "Cleaning up old versions..."
+for f in "$FLASH_DIR"/cloudflared-utils-*.txz; do
+    [ -e "$f" ] || continue
+    [ "$(basename "$f")" = "cloudflared-utils-1.0.0-noarch-1.txz" ] || rm -f "$f"
+done
+for f in "$FLASH_DIR"/cloudflared-[0-9]*; do
+    [ -e "$f" ] || continue
+    [ "$(basename "$f")" = "cloudflared-2026.12.2" ] || rm -f "$f"
+done
+
+# Configure logrotate with copytruncate so log rotation never drops the tunnel
+cat > "/etc/logrotate.d/cloudflared" << 'EOF'
+/var/log/cloudflared/cloudflared.log {
+    daily
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    create 644 nobody users
+}
+EOF
+
+# Sync native Unraid auto-update cron schedule
+log "Configuring auto-update schedule..."
+/usr/local/emhttp/plugins/cloudflared/scripts/update.sh sync-cron
+
+# Start service on boot/install if enabled (independent of array/Docker)
+if grep -q '^SERVICE="enabled"' "$CFG_FILE" 2>/dev/null; then
+    log "Starting service..."
+    /usr/local/emhttp/plugins/cloudflared/scripts/restart.sh start
+fi
+
+log "Installation completed successfully"
+echo ""
+echo "----------------------------------------------------"
+echo " Cloudflared has been installed."
+echo " Version: 2026.12.2"
+echo " Access settings under Settings -> Network Services -> Cloudflared"
+echo "----------------------------------------------------"
+echo ""
+]]>
+</INLINE>
+</FILE>
+
+<!--
+The 'remove' script.
+-->
+<FILE Run="/bin/bash" Method="remove">
+<INLINE>
+<![CDATA[
+log() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $1"
+    logger -t cloudflared-remove "$1"
+}
+
+log "Stopping service..."
+if [ -x "/usr/local/emhttp/plugins/cloudflared/scripts/restart.sh" ]; then
+    /usr/local/emhttp/plugins/cloudflared/scripts/restart.sh stop
+    sleep 1
+fi
+pkill -x cloudflared 2>/dev/null || true
+
+log "Removing auto-update cron schedule..."
+rm -f /boot/config/plugins/cloudflared/cloudflared.cron
+command -v update_cron >/dev/null 2>&1 && update_cron >/dev/null 2>&1 || true
+
+log "Removing binary..."
+rm -f /usr/local/sbin/cloudflared
+
+log "Removing package..."
+removepkg cloudflared-utils
+
+log "Cleaning up files..."
+rm -rf /usr/local/emhttp/plugins/cloudflared
+rm -f /etc/logrotate.d/cloudflared
+rm -f /var/run/cloudflared.pid
+rm -f /var/run/cloudflared-update.lock
+rm -f /boot/config/plugins/cloudflared/cloudflared-[0-9]*
+rm -f /boot/config/plugins/cloudflared/cloudflared-utils-*.txz
+rm -f /boot/config/plugins/cloudflared/cloudflared-auto*
+rm -rf /var/local/emhttp/plugins/cloudflared
+
+log "Removal completed successfully"
+
+echo ""
+echo "----------------------------------------------------"
+echo " Cloudflared has been removed."
+echo " Configuration and logs have been preserved at:"
+echo " /boot/config/plugins/cloudflared/config"
+echo " /var/log/cloudflared"
+echo " "
+echo " To remove these completely, run:"
+echo " rm -rf /boot/config/plugins/cloudflared /var/log/cloudflared"
+echo "----------------------------------------------------"
+echo ""
+]]>
+</INLINE>
+</FILE>
+
+</PLUGIN>

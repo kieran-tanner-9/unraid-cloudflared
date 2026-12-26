@@ -1,0 +1,63 @@
+name: Auto-Update Cloudflared Release
+
+on:
+  schedule:
+    # Check daily at 04:00 UTC for new cloudflare/cloudflared releases
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Check for latest cloudflared and rebuild if updated
+        id: update
+        run: |
+          OLD_VER=$(python3 -c "import json; print(json.load(open('plugin/cloudflared.json'))['cloudflaredVersion'])")
+          python3 build.py --fetch-latest
+          NEW_VER=$(python3 -c "import json; print(json.load(open('plugin/cloudflared.json'))['cloudflaredVersion'])")
+          echo "old_version=${OLD_VER}" >> "$GITHUB_OUTPUT"
+          echo "new_version=${NEW_VER}" >> "$GITHUB_OUTPUT"
+          if [ "${OLD_VER}" != "${NEW_VER}" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit updated plugin files and create release
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add plugin/cloudflared.json plugin/cloudflared.plg
+          git commit -m "chore: update cloudflared to ${{ steps.update.outputs.new_version }}"
+          git tag -f "${{ steps.update.outputs.new_version }}"
+          git push origin main
+          git push origin "${{ steps.update.outputs.new_version }}"
+
+      - name: Publish GitHub Release
+        if: steps.update.outputs.changed == 'true'
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.update.outputs.new_version }}
+          name: Release ${{ steps.update.outputs.new_version }}
+          body: |
+            Automated security update bundling `cloudflared` **${{ steps.update.outputs.new_version }}** (SHA256 verified).
+          draft: false
+          prerelease: false
+          files: |
+            build/cloudflared-utils-*.txz
+            plugin/cloudflared.plg

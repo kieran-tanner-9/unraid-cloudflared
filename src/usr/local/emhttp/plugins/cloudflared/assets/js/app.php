@@ -1,0 +1,174 @@
+<?php header('Content-Type: application/javascript'); ?>
+function getCsrfToken() {
+    return window.CLOUDFLARED_CSRF_TOKEN || $('input[name="csrf_token"]').val() || '';
+}
+
+function showAlert(type, message) {
+    const $alert = $('#cfAlert');
+    $alert.removeClass('info success error').addClass(type).text(message).fadeIn(150);
+}
+
+function serviceAction(action) {
+    showAlert('info', 'Executing ' + action + '...');
+    $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
+        csrf_token: getCsrfToken(),
+        action: action
+    }, function(response) {
+        if (response && response.success) {
+            showAlert('success', response.message || 'Action completed');
+            setTimeout(function() { window.location.reload(); }, 600);
+        } else {
+            showAlert('error', (response && response.message) ? response.message : 'Action failed');
+        }
+    }, 'json')
+    .fail(function(jqXHR, textStatus, errorThrown) {
+        showAlert('error', 'Request failed: ' + (errorThrown || textStatus));
+    });
+}
+
+function updateAction(action) {
+    const $checkBtn = $('#btnCheckUpdate');
+    const $runBtn = $('#btnRunUpdate');
+    $checkBtn.prop('disabled', true);
+    $runBtn.prop('disabled', true);
+
+    const label = action === 'run_update'
+        ? 'Checking, downloading, and verifying cloudflared update...'
+        : 'Checking GitHub Releases for latest cloudflared version...';
+    showAlert('info', label);
+
+    $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
+        csrf_token: getCsrfToken(),
+        action: action
+    }, function(response) {
+        $checkBtn.prop('disabled', false);
+        $runBtn.prop('disabled', false);
+
+        if (response && response.success) {
+            showAlert('success', response.message || 'Update check completed');
+            setTimeout(function() { window.location.reload(); }, 1000);
+        } else {
+            showAlert('error', (response && response.message) ? response.message : 'Update check failed');
+        }
+    }, 'json')
+    .fail(function(jqXHR, textStatus, errorThrown) {
+        $checkBtn.prop('disabled', false);
+        $runBtn.prop('disabled', false);
+        showAlert('error', 'Update request failed: ' + (errorThrown || textStatus));
+    });
+}
+
+$(function() {
+    $('#cloudflared_settings').submit(function(event) {
+        event.preventDefault();
+        $('#btnApply').prop('disabled', true);
+        showAlert('info', 'Saving configuration and applying changes...');
+
+        let formData = $(this).serializeArray();
+        let config = {};
+        formData.forEach(function(item) {
+            config[item.name] = item.value;
+        });
+
+        $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
+            csrf_token: getCsrfToken(),
+            action: 'apply',
+            config: config
+        }, function(response) {
+            if (response && response.success) {
+                showAlert('success', response.message || 'Configuration saved');
+                setTimeout(function() { window.location.reload(); }, 600);
+            } else {
+                $('#btnApply').prop('disabled', false);
+                showAlert('error', (response && response.message) ? response.message : 'Failed to apply configuration');
+            }
+        }, 'json')
+        .fail(function(jqXHR, textStatus, errorThrown) {
+            $('#btnApply').prop('disabled', false);
+            showAlert('error', 'Failed to save configuration: ' + (errorThrown || textStatus));
+        });
+    });
+
+    $('#cloudflared_settings input, #cloudflared_settings select').on('input change', function() {
+        $('#btnApply').prop('disabled', false);
+    });
+
+    const initialState = $('#service_toggle').val() === 'enabled';
+    $('#tunnel_settings').toggle(initialState);
+
+    $('#service_toggle').change(function() {
+        const enabled = $(this).val() === 'enabled';
+        if (enabled) {
+            $('#tunnel_settings').slideDown(250);
+        } else {
+            $('#tunnel_settings').slideUp(250);
+        }
+        $('#btnApply').prop('disabled', false);
+    });
+});
+
+let autoRefreshInterval;
+
+function refreshLogs() {
+    $.get('/plugins/cloudflared/include/ajax/fetch_logs.php')
+        .done(function(data) {
+            if (data) {
+                $('#logContent').html(data);
+            } else {
+                $('#logContent').html('<div class="log-line">No logs available</div>');
+            }
+        })
+        .fail(function(jqXHR, textStatus, errorThrown) {
+            $('#logContent').html('<div class="log-line error">Failed to fetch logs: ' + errorThrown + '</div>');
+        });
+}
+
+function clearLogs() {
+    $.post('/plugins/cloudflared/include/ajax/log_clear.php', {
+        csrf_token: getCsrfToken()
+    })
+        .done(function(response) {
+            $('#logContent').empty();
+            $('#logContent').append('<div class="log-line">' + $('<div>').text(response).html() + '</div>');
+        })
+        .fail(function(jqXHR, textStatus, errorThrown) {
+            $('#logContent').html('<div class="log-line error">Failed to clear logs: ' + errorThrown + '</div>');
+        });
+}
+
+function toggleAutoRefresh() {
+    if ($('#autoRefresh').is(':checked')) {
+        localStorage.setItem('cloudflared_autorefresh', 'true');
+        refreshLogs();
+        autoRefreshInterval = setInterval(function() {
+            try {
+                refreshLogs();
+            } catch (error) {
+                console.error('Auto-refresh error:', error);
+                clearInterval(autoRefreshInterval);
+                $('#autoRefresh').prop('checked', false);
+            }
+        }, 5000);
+    } else {
+        localStorage.setItem('cloudflared_autorefresh', 'false');
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+        }
+    }
+}
+
+$(window).on('unload', function() {
+    if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+    }
+});
+
+$(document).ready(function() {
+    if ($('#autoRefresh').length) {
+        const autoRefreshEnabled = localStorage.getItem('cloudflared_autorefresh') === 'true';
+        $('#autoRefresh').prop('checked', autoRefreshEnabled);
+        if (autoRefreshEnabled) {
+            toggleAutoRefresh();
+        }
+    }
+});

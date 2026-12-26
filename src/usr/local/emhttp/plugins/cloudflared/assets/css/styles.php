@@ -1,0 +1,141 @@
+<?php header('Content-Type: text/css'); ?>
+/* Theme-friendly styles for Unraid light and dark themes */
+.cloudflared-container {
+    margin: 20px auto;
+    max-width: 1200px;
+}
+
+.status-section {
+    background-color: rgba(128, 128, 128, 0.1);
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    border-radius: 4px;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+}
+
+.status-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.quick-actions {
+    display: inline-flex;
+    gap: 8px;
+}
+
+.muted-text {
+    opacity: 0.75;
+    font-size: 0.9em;
+}
+
+.cf-alert {
+    padding: 10px 15px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+    font-weight: 500;
+}
+
+.cf-alert.info {
+    background-color: rgba(33, 150, 243, 0.15);
+    border: 1px solid rgba(33, 150, 243, 0.4);
+}
+
+.cf-alert.success {
+    background-color: rgba(76, 175, 80, 0.15);
+    border: 1px solid rgba(76, 175, 80, 0.4);
+}
+
+.cf-alert.error {
+    background-color: rgba(244, 67, 54, 0.15);
+    border: 1px solid rgba(244, 67, 54, 0.4);
+}
+
+/* form styling */
+.form-grid {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 14px 18px;
+    align-items: start;
+}
+
+.form-grid label {
+    font-weight: bold;
+    padding-top: 6px;
+}
+
+.form-grid > div {
+    line-height: 1.5;
+    padding: 4px 0;
+}
+
+.help-text {
+    opacity: 0.75;
+    font-size: 0.9em;
+    margin-top: 4px;
+}
+
+.form-actions {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+}
+
+/* log section styling */
+.log-container {
+    background-color: #1a1a1a;
+    color: #f0f0f0;
+    font-family: monospace;
+    border-radius: 4px;
+    padding: 15px;
+    height: 500px;
+    overflow-y: auto;
+}
+
+.log-toolbar {
+    margin-bottom: 15px;
+    padding: 10px 15px;
+    background-color: rgba(128, 128, 128, 0.1);
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.log-line {
+    padding: 3px 5px;
+    border-bottom: 1px solid #333;
+    white-space: pre-wrap;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+#cloudflared_settings {
+    padding: 10px 5px;
+}
+
+.tab-nav {
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.tab-nav a {
+    display: inline-block;
+    padding: 10px 20px;
+    text-decoration: none;
+    opacity: 0.75;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.tab-nav a:hover {
+    opacity: 1;
+}
+
+.tab-nav a.active {
+    opacity: 1;
+    font-weight: bold;
+    border-bottom-color: #f15a2c;
+}
