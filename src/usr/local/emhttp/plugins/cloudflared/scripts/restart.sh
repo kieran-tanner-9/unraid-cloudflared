@@ -31,7 +31,7 @@ load_config() {
     TUNNEL_EDGE_BIND_ADDRESS=""
     TUNNEL_EDGE_IP_VERSION="auto"
     TUNNEL_GRACE_PERIOD="30s"
-    TUNNEL_METRICS="0.0.0.0:46495"
+    TUNNEL_METRICS="127.0.0.1:0"
     TUNNEL_LOGLEVEL="info"
     TUNNEL_ORIGIN_CERT=""
     TUNNEL_REPLICA_HOSTNAME=""
@@ -122,6 +122,18 @@ is_running() {
     [ -n "$(get_pid)" ]
 }
 
+is_port_in_use() {
+    local port="$1"
+    if command -v ss >/dev/null 2>&1; then
+        ss -H -ltn "sport = :$port" 2>/dev/null | grep -q .
+        return $?
+    elif command -v netstat >/dev/null 2>&1; then
+        netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]${port}$"
+        return $?
+    fi
+    return 1
+}
+
 start_daemon() {
     if [ "$SERVICE" != "enabled" ]; then
         log "Service is disabled, not starting"
@@ -145,6 +157,17 @@ start_daemon() {
 
     log "Starting $DAEMON..."
 
+    local effective_metrics="$TUNNEL_METRICS"
+    if [ -n "$effective_metrics" ]; then
+        local metrics_port="${effective_metrics##*:}"
+        if [[ "$metrics_port" =~ ^[0-9]+$ ]] && [ "$metrics_port" -gt 0 ]; then
+            if is_port_in_use "$metrics_port"; then
+                log "WARN: Metrics port $metrics_port is already in use (e.g. by a Docker container) — falling back to 127.0.0.1:0 so the tunnel still starts"
+                effective_metrics="127.0.0.1:0"
+            fi
+        fi
+    fi
+
     # Build environment array — pass TUNNEL_TOKEN via env so it is never visible in ps aux
     local env_args=(
         "TUNNEL_TOKEN=$TUNNEL_TOKEN"
@@ -156,7 +179,7 @@ start_daemon() {
     [ -n "$TUNNEL_EDGE_BIND_ADDRESS" ]  && env_args+=("TUNNEL_EDGE_BIND_ADDRESS=$TUNNEL_EDGE_BIND_ADDRESS")
     [ -n "$TUNNEL_EDGE_IP_VERSION" ]    && env_args+=("TUNNEL_EDGE_IP_VERSION=$TUNNEL_EDGE_IP_VERSION")
     [ -n "$TUNNEL_GRACE_PERIOD" ]       && env_args+=("TUNNEL_GRACE_PERIOD=$TUNNEL_GRACE_PERIOD")
-    [ -n "$TUNNEL_METRICS" ]            && env_args+=("TUNNEL_METRICS=$TUNNEL_METRICS")
+    [ -n "$effective_metrics" ]         && env_args+=("TUNNEL_METRICS=$effective_metrics")
     [ -n "$TUNNEL_LOGLEVEL" ]           && env_args+=("TUNNEL_LOGLEVEL=$TUNNEL_LOGLEVEL")
     [ -n "$TUNNEL_ORIGIN_CERT" ]        && env_args+=("TUNNEL_ORIGIN_CERT=$TUNNEL_ORIGIN_CERT")
 

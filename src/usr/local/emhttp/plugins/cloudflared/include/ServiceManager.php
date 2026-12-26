@@ -115,6 +115,43 @@ class ServiceManager {
         return $this->execute($this->updateScript . ' sync-cron');
     }
 
+    public function getEnvironmentDiagnostics() {
+        $dockerRunning = false;
+        if (is_dir('/proc')) {
+            foreach (glob('/proc/[0-9]*/comm') ?: [] as $commFile) {
+                if (trim((string)@file_get_contents($commFile)) === 'cloudflared') {
+                    $cgroupFile = dirname($commFile) . '/cgroup';
+                    $cgroup = (string)@file_get_contents($cgroupFile);
+                    if (preg_match('/(docker|containerd|kubepods|lxc)/', $cgroup)) {
+                        $dockerRunning = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        $metrics = (string)$this->config->get('TUNNEL_METRICS', '127.0.0.1:0');
+        $metricsPort = 0;
+        $metricsPortInUse = false;
+
+        if (preg_match('/:(\d+)$/', $metrics, $m)) {
+            $metricsPort = (int)$m[1];
+            if ($metricsPort > 0 && !$this->isRunning()) {
+                $check = $this->execute('ss -H -ltn "sport = :' . $metricsPort . '"');
+                if ($check['success'] && trim($check['output']) !== '') {
+                    $metricsPortInUse = true;
+                }
+            }
+        }
+
+        return [
+            'docker_cloudflared_running' => $dockerRunning,
+            'metrics_endpoint' => $metrics,
+            'metrics_port' => $metricsPort,
+            'metrics_port_in_use' => $metricsPortInUse,
+        ];
+    }
+
     public function applyConfig($newConfig) {
         $this->logger->log('Applying new configuration...', 'INFO');
 

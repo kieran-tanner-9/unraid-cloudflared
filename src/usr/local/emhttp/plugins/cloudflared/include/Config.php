@@ -47,7 +47,7 @@ class Config {
             'TUNNEL_EDGE_BIND_ADDRESS' => '',
             'TUNNEL_EDGE_IP_VERSION' => 'auto',
             'TUNNEL_GRACE_PERIOD' => '30s',
-            'TUNNEL_METRICS' => '0.0.0.0:46495',
+            'TUNNEL_METRICS' => '127.0.0.1:0',
             'TUNNEL_LOGLEVEL' => 'info',
             'TUNNEL_ORIGIN_CERT' => '',
             'TUNNEL_REPLICA_HOSTNAME' => '',
@@ -144,7 +144,7 @@ class Config {
         ];
     }
 
-    public function getSettingsFields() {
+    public function getBasicSettingsFields() {
         return [
             [
                 'name' => 'TUNNEL_TOKEN',
@@ -160,6 +160,18 @@ class Config {
                 'help' => 'Optional. Custom hostname shown in the Cloudflare Zero Trust Tunnels → Replicas table (defaults to your Unraid hostname). Isolated to cloudflared only; does not change your Unraid server hostname.',
                 'placeholder' => 'Leave blank to use Unraid hostname',
             ],
+            [
+                'name' => 'TUNNEL_METRICS',
+                'label' => 'Metrics Endpoint',
+                'type' => 'text',
+                'help' => 'Use 127.0.0.1:0 (Auto) to automatically pick a free port and avoid clashes with Docker, or set a fixed address like 0.0.0.0:46495.',
+                'placeholder' => '127.0.0.1:0',
+            ],
+        ];
+    }
+
+    public function getAdvancedSettingsFields() {
+        return [
             [
                 'name' => 'TUNNEL_RETRIES',
                 'label' => 'Retry Count',
@@ -204,13 +216,6 @@ class Config {
                 'placeholder' => '30s',
             ],
             [
-                'name' => 'TUNNEL_METRICS',
-                'label' => 'Metrics Endpoint',
-                'type' => 'text',
-                'help' => 'Address and port for the Prometheus metrics endpoint.',
-                'placeholder' => '0.0.0.0:46495',
-            ],
-            [
                 'name' => 'TUNNEL_LOGLEVEL',
                 'label' => 'Log Level',
                 'type' => 'select',
@@ -225,6 +230,10 @@ class Config {
                 'placeholder' => 'Leave blank if using Tunnel Token',
             ],
         ];
+    }
+
+    public function getSettingsFields() {
+        return array_merge($this->getBasicSettingsFields(), $this->getAdvancedSettingsFields());
     }
 }
 ?>

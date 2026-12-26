@@ -25,12 +25,14 @@ $logger = Cloudflared\Logger::getInstance();
 $tab = $_GET['tab'] ?? 'settings';
 $cloudflared_running = $service->isRunning();
 $update_status = $service->getUpdateStatus();
+$diagnostics = $service->getEnvironmentDiagnostics();
 
 $status = $cloudflared_running ? "Running" : "Stopped";
 $status_color = $cloudflared_running ? "green-text" : "red-text";
-$token_status = empty($config->get('TUNNEL_TOKEN')) ?
-    "<span class='red-text'>Not Configured</span>" :
-    "<span class='green-text'>Configured</span>";
+$token_configured = !empty($config->get('TUNNEL_TOKEN'));
+$token_status = $token_configured ?
+    "<span class='green-text'>Configured</span>" :
+    "<span class='red-text'>Not Configured</span>";
 
 $current_version = htmlspecialchars($update_status['current_version'] ?? 'unknown', ENT_QUOTES, 'UTF-8');
 $latest_version = htmlspecialchars($update_status['latest_version'] ?? 'unknown', ENT_QUOTES, 'UTF-8');
@@ -38,6 +40,11 @@ $last_checked = htmlspecialchars($update_status['last_checked'] ?: 'Never', ENT_
 $update_available = !empty($update_status['update_available']);
 $auto_update_enabled = $config->get('AUTO_UPDATE') === 'enabled';
 $csrf_token = $var['csrf_token'] ?? ($csrf_token ?? '');
+
+$docker_running = !empty($diagnostics['docker_cloudflared_running']);
+$metrics_port_in_use = !empty($diagnostics['metrics_port_in_use']);
+$metrics_port = (int)($diagnostics['metrics_port'] ?? 0);
+$show_wizard = !$token_configured && (($_GET['mode'] ?? '') !== 'full');
 ?>
 
 <link type="text/css" rel="stylesheet" href="/plugins/cloudflared/assets/css/styles.php">
@@ -51,7 +58,98 @@ $csrf_token = $var['csrf_token'] ?? ($csrf_token ?? '');
     <div id="cfAlert" class="cf-alert" style="display:none;"></div>
 
     <?php if ($tab == 'settings'): ?>
-    <div id="settings">
+
+    <?php if ($metrics_port_in_use): ?>
+    <div class="cf-banner warning">
+        <div class="cf-banner-body">
+            <strong>Metrics port <?=$metrics_port?> is already in use</strong> — another service (such as a Docker container) is listening on port <?=$metrics_port?>.
+            Switch Metrics Endpoint to <code>127.0.0.1:0</code> (Auto) so the plugin picks a free port automatically and never clashes.
+        </div>
+        <button type="button" class="btn-sm" onclick="useAutoMetricsPort()">Use Auto Port (127.0.0.1:0)</button>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($docker_running): ?>
+    <div class="cf-banner info">
+        <div class="cf-banner-body">
+            <strong>Docker Cloudflared detected:</strong> Running this plugin alongside your Docker container gives you an array-independent HA backup replica.
+            This plugin is isolated from Docker and will never stop your container. Set a custom <strong>Replica Hostname</strong> if you want to tell them apart in Cloudflare Zero Trust.
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($show_wizard): ?>
+    <div id="setupWizard" class="wizard-card">
+        <div class="wizard-header">
+            <div>
+                <h2>Quick Setup</h2>
+                <p class="muted-text">Get your array-independent Cloudflare Tunnel running in three quick steps.</p>
+            </div>
+            <button type="button" class="btn-sm" onclick="skipWizard()">Skip to Full Settings</button>
+        </div>
+
+        <form id="cloudflared_wizard" method="POST">
+            <div class="wizard-step">
+                <div class="step-badge">1</div>
+                <div class="step-content">
+                    <h3>Paste your Cloudflare Tunnel Token</h3>
+                    <p class="help-text">Find this in Cloudflare Zero Trust → Networks → Tunnels → select your tunnel → Configure.</p>
+                    <input type="password" id="wiz_token" name="TUNNEL_TOKEN" class="input-field" placeholder="eyJhIjoi..." required>
+                </div>
+            </div>
+
+            <div class="wizard-step">
+                <div class="step-badge">2</div>
+                <div class="step-content">
+                    <h3>Replica Hostname &amp; Metrics Port</h3>
+                    <p class="help-text">Optional custom name shown in Cloudflare's Replicas table (does not change your Unraid server's hostname). Metrics defaults to <code>127.0.0.1:0</code> (Auto) so it never clashes with Docker.</p>
+                    <div class="wizard-inline-grid">
+                        <div>
+                            <label for="wiz_hostname">Replica Hostname (optional)</label>
+                            <input type="text" id="wiz_hostname" name="TUNNEL_REPLICA_HOSTNAME" class="input-field" placeholder="<?=htmlspecialchars(gethostname() ?: 'unraid-backup', ENT_QUOTES, 'UTF-8')?>-plugin">
+                        </div>
+                        <div>
+                            <label for="wiz_metrics">Metrics Endpoint</label>
+                            <input type="text" id="wiz_metrics" name="TUNNEL_METRICS" class="input-field" value="127.0.0.1:0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wizard-step">
+                <div class="step-badge">3</div>
+                <div class="step-content">
+                    <h3>Automatic Security Updates</h3>
+                    <p class="help-text">Keeps <code>cloudflared</code> patched automatically with SHA256 verification, USB flash persistence, and automatic rollback if a new version fails to start.</p>
+                    <div class="wizard-inline-grid">
+                        <div>
+                            <label for="wiz_autoupdate">Auto-Update</label>
+                            <select id="wiz_autoupdate" name="AUTO_UPDATE" class="input-field">
+                                <option value="enabled" selected>Enabled (Recommended)</option>
+                                <option value="disabled">Disabled</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="wiz_schedule">Check Schedule</label>
+                            <select id="wiz_schedule" name="AUTO_UPDATE_SCHEDULE" class="input-field">
+                                <option value="6h">Every 6 Hours</option>
+                                <option value="daily" selected>Daily (3:15 AM)</option>
+                                <option value="weekly">Weekly (Sunday 3:15 AM)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" id="btnWizardSubmit">Enable &amp; Start Tunnel</button>
+                <button type="button" onclick="skipWizard()">Advanced Settings</button>
+            </div>
+        </form>
+    </div>
+    <?php endif; ?>
+
+    <div id="settings" style="display:<?=$show_wizard ? 'none' : 'block'?>">
         <div class="status-section">
             <div class="form-grid">
                 <label>Service Status:</label>
@@ -110,7 +208,7 @@ $csrf_token = $var['csrf_token'] ?? ($csrf_token ?? '');
 
                 <div id="tunnel_settings" style="display:<?=$config->get('SERVICE')==='enabled'?'block':'none'?>">
                     <div class="form-grid" style="margin-top:15px">
-                        <?php foreach ($config->getSettingsFields() as $field): ?>
+                        <?php foreach ($config->getBasicSettingsFields() as $field): ?>
                         <label><?=$field['label']?>:</label>
                         <div class="setting-group">
                             <?php if ($field['type'] === 'select'): ?>
@@ -134,6 +232,35 @@ $csrf_token = $var['csrf_token'] ?? ($csrf_token ?? '');
                         </div>
                         <?php endforeach; ?>
                     </div>
+
+                    <details class="advanced-section">
+                        <summary>Advanced Tunnel Settings</summary>
+                        <div class="form-grid" style="margin-top:15px">
+                            <?php foreach ($config->getAdvancedSettingsFields() as $field): ?>
+                            <label><?=$field['label']?>:</label>
+                            <div class="setting-group">
+                                <?php if ($field['type'] === 'select'): ?>
+                                    <select name="<?=$field['name']?>" class="input-field">
+                                        <?php foreach ($field['options'] as $value => $label): ?>
+                                            <?=mk_option($config->get($field['name']), $value, _($label))?>
+                                        <?php endforeach; ?>
+                                    </select>
+                                <?php else: ?>
+                                    <input type="<?=$field['type']?>"
+                                           name="<?=$field['name']?>"
+                                           value="<?=htmlspecialchars($config->get($field['name']), ENT_QUOTES, 'UTF-8')?>"
+                                           class="input-field"
+                                           <?=isset($field['placeholder']) ? "placeholder=\"" . htmlspecialchars($field['placeholder'], ENT_QUOTES, 'UTF-8') . "\"" : ""?>
+                                           <?=isset($field['min']) ? "min=\"{$field['min']}\"" : ""?>
+                                           <?=isset($field['max']) ? "max=\"{$field['max']}\"" : ""?>>
+                                <?php endif; ?>
+                                <?php if (!empty($field['help'])): ?>
+                                    <div class="help-text"><?=$field['help']?></div>
+                                <?php endif; ?>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
                 </div>
 
                 <h3 style="margin-top:25px">Security Auto-Updates</h3>

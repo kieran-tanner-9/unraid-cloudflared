@@ -8,6 +8,32 @@ function showAlert(type, message) {
     $alert.removeClass('info success error').addClass(type).text(message).fadeIn(150);
 }
 
+function skipWizard() {
+    $('#setupWizard').hide();
+    $('#settings').fadeIn(150);
+}
+
+function useAutoMetricsPort() {
+    showAlert('info', 'Switching Metrics Endpoint to 127.0.0.1:0 (Auto)...');
+    $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
+        csrf_token: getCsrfToken(),
+        action: 'apply',
+        config: {
+            TUNNEL_METRICS: '127.0.0.1:0'
+        }
+    }, function(response) {
+        if (response && response.success) {
+            showAlert('success', 'Metrics Endpoint updated to 127.0.0.1:0 (Auto).');
+            setTimeout(function() { window.location.reload(); }, 600);
+        } else {
+            showAlert('error', (response && response.message) ? response.message : 'Failed to update Metrics Endpoint');
+        }
+    }, 'json')
+    .fail(function(jqXHR, textStatus, errorThrown) {
+        showAlert('error', 'Request failed: ' + (errorThrown || textStatus));
+    });
+}
+
 function serviceAction(action) {
     showAlert('info', 'Executing ' + action + '...');
     $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
@@ -59,6 +85,46 @@ function updateAction(action) {
 }
 
 $(function() {
+    $('#cloudflared_wizard').submit(function(event) {
+        event.preventDefault();
+        const token = $.trim($('#wiz_token').val());
+        if (!token) {
+            showAlert('error', 'Please paste your Cloudflare Tunnel Token.');
+            return;
+        }
+
+        $('#btnWizardSubmit').prop('disabled', true);
+        showAlert('info', 'Saving configuration and starting Cloudflared...');
+
+        const config = {
+            SERVICE: 'enabled',
+            TUNNEL_TOKEN: token,
+            TUNNEL_REPLICA_HOSTNAME: $.trim($('#wiz_hostname').val()),
+            TUNNEL_METRICS: $.trim($('#wiz_metrics').val()) || '127.0.0.1:0',
+            AUTO_UPDATE: $('#wiz_autoupdate').val(),
+            AUTO_UPDATE_SCHEDULE: $('#wiz_schedule').val(),
+            AUTO_UPDATE_NOTIFY: 'enabled'
+        };
+
+        $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
+            csrf_token: getCsrfToken(),
+            action: 'apply',
+            config: config
+        }, function(response) {
+            if (response && response.success) {
+                showAlert('success', 'Cloudflared is configured and running!');
+                setTimeout(function() { window.location.reload(); }, 800);
+            } else {
+                $('#btnWizardSubmit').prop('disabled', false);
+                showAlert('error', (response && response.message) ? response.message : 'Failed to start Cloudflared');
+            }
+        }, 'json')
+        .fail(function(jqXHR, textStatus, errorThrown) {
+            $('#btnWizardSubmit').prop('disabled', false);
+            showAlert('error', 'Setup failed: ' + (errorThrown || textStatus));
+        });
+    });
+
     $('#cloudflared_settings').submit(function(event) {
         event.preventDefault();
         $('#btnApply').prop('disabled', true);

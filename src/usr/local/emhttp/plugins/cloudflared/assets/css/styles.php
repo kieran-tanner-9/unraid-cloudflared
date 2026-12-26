@@ -52,6 +52,115 @@
     border: 1px solid rgba(244, 67, 54, 0.4);
 }
 
+/* Diagnostic banners */
+.cf-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+.cf-banner.warning {
+    background-color: rgba(255, 152, 0, 0.15);
+    border: 1px solid rgba(255, 152, 0, 0.5);
+}
+
+.cf-banner.info {
+    background-color: rgba(33, 150, 243, 0.12);
+    border: 1px solid rgba(33, 150, 243, 0.35);
+}
+
+.cf-banner-body {
+    flex: 1;
+    min-width: 260px;
+}
+
+/* Quick Setup Wizard */
+.wizard-card {
+    background-color: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+}
+
+.wizard-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.wizard-header h2 {
+    margin: 0 0 4px 0;
+}
+
+.wizard-step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.step-badge {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    border-radius: 50%;
+    background-color: #f15a2c;
+    color: #fff;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+}
+
+.step-content {
+    flex: 1;
+}
+
+.step-content h3 {
+    margin: 0 0 6px 0;
+}
+
+.wizard-inline-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.wizard-inline-grid label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Collapsible advanced settings */
+.advanced-section {
+    margin-top: 20px;
+    padding: 12px 16px;
+    background-color: rgba(128, 128, 128, 0.06);
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-radius: 4px;
+}
+
+.advanced-section summary {
+    cursor: pointer;
+    font-weight: bold;
+    user-select: none;
+}
+
 /* form styling */
 .form-grid {
     display: grid;
