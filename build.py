@@ -171,7 +171,7 @@ class CloudflaredBuilder:
             if ti.isdir():
                 ti.mode = 0o755
             elif ti.issym():
-                pass
+                ti.mode = 0o777
             elif ti.name.endswith('.sh'):
                 ti.mode = 0o755
             else:
