@@ -148,13 +148,15 @@ TUNNEL_GRACE_PERIOD="30s"
 TUNNEL_METRICS="0.0.0.0:46495"
 TUNNEL_LOGLEVEL="info"
 TUNNEL_ORIGIN_CERT=""
+TUNNEL_REPLICA_HOSTNAME=""
 AUTO_UPDATE="enabled"
 AUTO_UPDATE_SCHEDULE="daily"
 AUTO_UPDATE_NOTIFY="enabled"
 EOF
     chmod 600 "$CFG_FILE"
 else
-    # Ensure new auto-update settings exist on upgrades
+    # Ensure new settings exist on upgrades
+    grep -q '^TUNNEL_REPLICA_HOSTNAME=' "$CFG_FILE" || echo 'TUNNEL_REPLICA_HOSTNAME=""' >> "$CFG_FILE"
     grep -q '^AUTO_UPDATE=' "$CFG_FILE" || echo 'AUTO_UPDATE="enabled"' >> "$CFG_FILE"
     grep -q '^AUTO_UPDATE_SCHEDULE=' "$CFG_FILE" || echo 'AUTO_UPDATE_SCHEDULE="daily"' >> "$CFG_FILE"
     grep -q '^AUTO_UPDATE_NOTIFY=' "$CFG_FILE" || echo 'AUTO_UPDATE_NOTIFY="enabled"' >> "$CFG_FILE"

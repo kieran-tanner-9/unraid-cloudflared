@@ -34,6 +34,7 @@ load_config() {
     TUNNEL_METRICS="0.0.0.0:46495"
     TUNNEL_LOGLEVEL="info"
     TUNNEL_ORIGIN_CERT=""
+    TUNNEL_REPLICA_HOSTNAME=""
     AUTO_UPDATE="enabled"
     AUTO_UPDATE_SCHEDULE="daily"
     AUTO_UPDATE_NOTIFY="enabled"
@@ -61,6 +62,7 @@ load_config() {
                 TUNNEL_TRANSPORT_PROTOCOL|TUNNEL_EDGE_BIND_ADDRESS|\
                 TUNNEL_EDGE_IP_VERSION|TUNNEL_GRACE_PERIOD|\
                 TUNNEL_METRICS|TUNNEL_LOGLEVEL|TUNNEL_ORIGIN_CERT|\
+                TUNNEL_REPLICA_HOSTNAME|\
                 AUTO_UPDATE|AUTO_UPDATE_SCHEDULE|AUTO_UPDATE_NOTIFY)
                     printf -v "$key" '%s' "$val"
                     ;;
@@ -127,7 +129,20 @@ start_daemon() {
     [ -n "$TUNNEL_LOGLEVEL" ]           && env_args+=("TUNNEL_LOGLEVEL=$TUNNEL_LOGLEVEL")
     [ -n "$TUNNEL_ORIGIN_CERT" ]        && env_args+=("TUNNEL_ORIGIN_CERT=$TUNNEL_ORIGIN_CERT")
 
-    nohup env "${env_args[@]}" "$DAEMON_BIN" tunnel run >> "$LOGFILE" 2>&1 < /dev/null &
+    if [ -n "$TUNNEL_REPLICA_HOSTNAME" ]; then
+        if [[ ! "$TUNNEL_REPLICA_HOSTNAME" =~ ^[a-zA-Z0-9]([a-zA-Z0-9._-]{0,61}[a-zA-Z0-9])?$ ]]; then
+            log "WARN: Invalid TUNNEL_REPLICA_HOSTNAME '$TUNNEL_REPLICA_HOSTNAME' — using system hostname instead"
+            nohup env "${env_args[@]}" "$DAEMON_BIN" tunnel run >> "$LOGFILE" 2>&1 < /dev/null &
+        elif command -v unshare >/dev/null 2>&1; then
+            log "Using isolated replica hostname: $TUNNEL_REPLICA_HOSTNAME"
+            nohup unshare --uts -- /bin/bash -c 'hostname "$1" && shift && exec "$@"' _ "$TUNNEL_REPLICA_HOSTNAME" env "${env_args[@]}" "$DAEMON_BIN" tunnel run >> "$LOGFILE" 2>&1 < /dev/null &
+        else
+            log "WARN: 'unshare' not available — using system hostname instead of '$TUNNEL_REPLICA_HOSTNAME'"
+            nohup env "${env_args[@]}" "$DAEMON_BIN" tunnel run >> "$LOGFILE" 2>&1 < /dev/null &
+        fi
+    else
+        nohup env "${env_args[@]}" "$DAEMON_BIN" tunnel run >> "$LOGFILE" 2>&1 < /dev/null &
+    fi
     local pid=$!
 
     sleep 2
