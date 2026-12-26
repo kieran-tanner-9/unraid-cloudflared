@@ -30,7 +30,7 @@
 
 <FILE Name="/boot/config/plugins/cloudflared/cloudflared-utils-1.0.0-noarch-1.txz">
 <URL>https://github.com/kieran-tanner-9/unraid-cloudflared/releases/download/2026.12.2/cloudflared-utils-1.0.0-noarch-1.txz</URL>
-<SHA256>d9f0a59e862e535a183eecb4d9fb4e500a4f76df5a7461b42fca545f44d6b1ec</SHA256>
+<SHA256>911f697b10a9ae388a49932d3a9a460e8677ee2c40d9a0e27efc613a9bd4dcfb</SHA256>
 </FILE>
 
 <!--

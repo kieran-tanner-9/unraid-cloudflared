@@ -167,6 +167,7 @@ class CloudflaredBuilder:
             ti.gid = 0
             ti.uname = 'root'
             ti.gname = 'root'
+            ti.mtime = 0
             if ti.isdir():
                 ti.mode = 0o755
             elif ti.issym():

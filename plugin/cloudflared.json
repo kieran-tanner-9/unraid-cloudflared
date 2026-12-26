@@ -7,7 +7,7 @@
     "cloudflaredVersion": "2026.12.2",
     "cloudflaredSHA256": "758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2",
     "packageVersion": "1.0.0",
-    "packageSHA256": "d9f0a59e862e535a183eecb4d9fb4e500a4f76df5a7461b42fca545f44d6b1ec",
+    "packageSHA256": "911f697b10a9ae388a49932d3a9a460e8677ee2c40d9a0e27efc613a9bd4dcfb",
     "pluginDirectory": "/usr/local/emhttp/plugins/cloudflared",
     "configDirectory": "/boot/config/plugins/cloudflared",
     "minver": "6.11.5"
