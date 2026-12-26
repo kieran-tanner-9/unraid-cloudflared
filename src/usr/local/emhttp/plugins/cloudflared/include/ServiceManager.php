@@ -33,7 +33,7 @@ class ServiceManager {
             $result['message'] = 'Service started successfully';
         } else {
             $this->logger->log('Failed to start service: ' . $result['output'], 'ERROR');
-            $result['message'] = 'Failed to start service: ' . $result['output'];
+            $result['message'] = $this->formatFriendlyError($result['output']);
         }
 
         return $result;
@@ -68,7 +68,7 @@ class ServiceManager {
             $result['message'] = 'Service restarted successfully';
         } else {
             $this->logger->log('Failed to restart service: ' . $result['output'], 'ERROR');
-            $result['message'] = 'Failed to restart service: ' . $result['output'];
+            $result['message'] = $this->formatFriendlyError($result['output']);
         }
 
         return $result;
@@ -189,6 +189,28 @@ class ServiceManager {
         }
 
         return ['success' => true, 'message' => 'Configuration updated'];
+    }
+
+    private function formatFriendlyError($rawOutput) {
+        $text = (string)$rawOutput;
+
+        if (preg_match('/Provided Tunnel token is not valid|invalid tunnel token|failed to parse.*token|Unauthorized|401/i', $text)) {
+            return 'Your Tunnel Token looks invalid or expired. Please paste the full token from Cloudflare Zero Trust (the long string starting with "eyJ...").';
+        }
+        if (preg_match('/TUNNEL_TOKEN is required/i', $text)) {
+            return 'Please paste your Cloudflare Tunnel Token before starting the service.';
+        }
+        if (preg_match('/Metrics port (\d+) is already in use/i', $text, $m)) {
+            return "Metrics port {$m[1]} is already in use by another app. Choose a different port or turn Prometheus Metrics Off.";
+        }
+        if (preg_match('/no such host|network is unreachable|i\/o timeout|connection refused/i', $text)) {
+            return 'Could not connect to Cloudflare. Please check your server\'s internet and DNS settings (see the Logs tab for details).';
+        }
+        if (preg_match('/binary not found/i', $text)) {
+            return 'The cloudflared binary is missing. Try reinstalling the plugin or running Update Now.';
+        }
+
+        return 'Cloudflared failed to start. Check the Logs tab for the full error details.';
     }
 
     private function execute($command) {

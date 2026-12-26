@@ -84,6 +84,10 @@ class Config {
         }
         // Strip CR/LF and null bytes to prevent config injection
         $clean = str_replace(["\r", "\n", "\0"], '', trim((string)$value));
+        // If user pasted the full Cloudflare install command instead of just the token, extract the token
+        if ($key === 'TUNNEL_TOKEN' && preg_match('/(?:service\s+install|--token)\s+([^\s"\']+)/i', $clean, $m)) {
+            $clean = $m[1];
+        }
         $this->config[$key] = $clean;
     }
 

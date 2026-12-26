@@ -4,7 +4,7 @@
 <PLUGIN
   name="cloudflared"
   author="Kieran Tanner"
-  version="2026.12.2e"
+  version="2026.12.2f"
   launch="Settings/Cloudflared"
   pluginURL="https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.plg"
   support="https://github.com/kieran-tanner-9/unraid-cloudflared/issues"
@@ -14,7 +14,7 @@
 
 <CHANGES>
 <![CDATA[
-###2026.12.2e###
+###2026.12.2f###
 
 - Bundled cloudflared 2026.12.2 (SHA256 verified)
 - Native Unraid OS plugin (starts on boot independent of array and Docker)
@@ -28,9 +28,9 @@
 <SHA256>758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2</SHA256>
 </FILE>
 
-<FILE Name="/boot/config/plugins/cloudflared/cloudflared-utils-1.2.2-noarch-1.txz">
-<URL>https://github.com/kieran-tanner-9/unraid-cloudflared/releases/download/2026.12.2e/cloudflared-utils-1.2.2-noarch-1.txz</URL>
-<SHA256>70df8121b55af3e3e97ebc0064db0e6daa9f447655479edecb47953e35c34c85</SHA256>
+<FILE Name="/boot/config/plugins/cloudflared/cloudflared-utils-1.2.3-noarch-1.txz">
+<URL>https://github.com/kieran-tanner-9/unraid-cloudflared/releases/download/2026.12.2f/cloudflared-utils-1.2.3-noarch-1.txz</URL>
+<SHA256>aa002aa3f70b8ae63301c551dd1a44dbe3672ee9260653ea75bdf5d2f9175b35</SHA256>
 </FILE>
 
 <!--
@@ -169,7 +169,7 @@ fi
 
 # Install plugin WebGUI & scripts package
 log "Installing package..."
-upgradepkg --install-new --reinstall "$FLASH_DIR/cloudflared-utils-1.2.2-noarch-1.txz"
+upgradepkg --install-new --reinstall "$FLASH_DIR/cloudflared-utils-1.2.3-noarch-1.txz"
 
 # Set proper permissions
 log "Setting permissions..."
@@ -178,14 +178,14 @@ find /usr/local/emhttp/plugins/cloudflared/include -name "*.php" -exec chmod 644
 
 # Create version file
 mkdir -p /var/local/emhttp/plugins/cloudflared
-echo "VERSION=2026.12.2e" > /var/local/emhttp/plugins/cloudflared/cloudflared.ini
+echo "VERSION=2026.12.2f" > /var/local/emhttp/plugins/cloudflared/cloudflared.ini
 echo "BRANCH=main" >> /var/local/emhttp/plugins/cloudflared/cloudflared.ini
 
 # Cleanup old package and versioned binary files (preserving cloudflared-auto* and config/)
 log "Cleaning up old versions..."
 for f in "$FLASH_DIR"/cloudflared-utils-*.txz; do
     [ -e "$f" ] || continue
-    [ "$(basename "$f")" = "cloudflared-utils-1.2.2-noarch-1.txz" ] || rm -f "$f"
+    [ "$(basename "$f")" = "cloudflared-utils-1.2.3-noarch-1.txz" ] || rm -f "$f"
 done
 for f in "$FLASH_DIR"/cloudflared-[0-9]*; do
     [ -e "$f" ] || continue
@@ -220,7 +220,7 @@ log "Installation completed successfully"
 echo ""
 echo "----------------------------------------------------"
 echo " Cloudflared has been installed."
-echo " Version: 2026.12.2e"
+echo " Version: 2026.12.2f"
 echo " Access settings under Settings -> Network Services -> Cloudflared"
 echo "----------------------------------------------------"
 echo ""

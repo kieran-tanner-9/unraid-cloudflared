@@ -223,11 +223,12 @@ start_daemon() {
         log "Service started successfully (PID: $pid)"
         return 0
     else
+        local recent_lines
+        recent_lines="$(tail -n 5 "$LOGFILE" 2>/dev/null || true)"
         log "ERROR: Service failed to start"
-        log "Last few lines of log:"
-        tail -n 5 "$LOGFILE" | while IFS= read -r line; do
-            log "  $line"
-        done
+        if [ -n "$recent_lines" ]; then
+            echo "$recent_lines"
+        fi
         rm -f "$PIDFILE"
         return 1
     fi
