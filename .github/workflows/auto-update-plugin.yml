@@ -2,8 +2,8 @@ name: Auto-Update Cloudflared Release
 
 on:
   schedule:
-    # Check daily at 04:00 UTC for new cloudflare/cloudflared releases
-    - cron: '0 4 * * *'
+    # Check daily at 04:23 UTC for new cloudflare/cloudflared releases
+    - cron: '23 4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,9 +23,11 @@ jobs:
 
       - name: Check for latest cloudflared and rebuild if updated
         id: update
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           OLD_VER=$(python3 -c "import json; print(json.load(open('plugin/cloudflared.json'))['cloudflaredVersion'])")
-          python3 build.py --fetch-latest
+          python3 build.py --fetch-latest --only-if-changed
           NEW_VER=$(python3 -c "import json; print(json.load(open('plugin/cloudflared.json'))['cloudflaredVersion'])")
           echo "old_version=${OLD_VER}" >> "$GITHUB_OUTPUT"
           echo "new_version=${NEW_VER}" >> "$GITHUB_OUTPUT"

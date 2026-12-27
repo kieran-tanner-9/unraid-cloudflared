@@ -71,12 +71,17 @@ class CloudflaredBuilder:
         Returns True if cloudflaredVersion changed.
         """
         self.logger.info("Checking GitHub Releases for latest cloudflared version...")
+        headers = {
+            'Accept': 'application/vnd.github+json',
+            'User-Agent': 'unraid-cloudflared-builder',
+        }
+        github_token = os.environ.get('GITHUB_TOKEN', '').strip()
+        if github_token:
+            headers['Authorization'] = f'Bearer {github_token}'
+
         req = urllib.request.Request(
             'https://api.github.com/repos/cloudflare/cloudflared/releases/latest',
-            headers={
-                'Accept': 'application/vnd.github+json',
-                'User-Agent': 'unraid-cloudflared-builder',
-            },
+            headers=headers,
         )
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode('utf-8'))
@@ -110,10 +115,11 @@ class CloudflaredBuilder:
             or self.config.get('cloudflaredSHA256') != sha256
         )
 
-        self.config['cloudflaredVersion'] = tag
-        self.config['cloudflaredSHA256'] = sha256
-        self.config['version'] = tag
-        self._save_config()
+        if changed:
+            self.config['cloudflaredVersion'] = tag
+            self.config['cloudflaredSHA256'] = sha256
+            self.config['version'] = tag
+            self._save_config()
 
         self.logger.info(
             f"Latest cloudflared: {tag} (SHA256: {sha256}, changed={changed})"
@@ -310,11 +316,19 @@ def main() -> None:
         action='store_true',
         help='Fetch latest cloudflared release version and SHA256 from GitHub before building',
     )
+    parser.add_argument(
+        '--only-if-changed',
+        action='store_true',
+        help='With --fetch-latest, skip building if cloudflaredVersion has not changed',
+    )
     args = parser.parse_args()
 
     builder = CloudflaredBuilder(skip_download=args.skip_download)
     if args.fetch_latest:
-        builder.fetch_latest_cloudflared()
+        changed = builder.fetch_latest_cloudflared()
+        if args.only_if_changed and not changed:
+            builder.logger.info("No new cloudflared release; skipping build.")
+            return
     builder.build()
 
 
