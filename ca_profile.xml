@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CommunityApplications>
-  <Profile>Unraid OS plugins maintained by Kieran Tanner, focused on reliable remote access and automatic security updates.</Profile>
+  <Profile>Hi, I'm Kieran Tanner, an Unraid user sharing plugins and tools I've built for my own server that others in the community might find useful.</Profile>
   <WebPage>https://github.com/kieran-tanner-9/unraid-cloudflared</WebPage>
   <Icon>https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.png</Icon>
+  <DonateLink>https://buymeacoffee.com/kierantanner9</DonateLink>
+  <DonateText>Buy Me a Coffee</DonateText>
 </CommunityApplications>

@@ -6,7 +6,8 @@
   <Support>https://github.com/kieran-tanner-9/unraid-cloudflared/issues</Support>
   <Project>https://github.com/kieran-tanner-9/unraid-cloudflared</Project>
   <Overview>Runs Cloudflare Tunnel (cloudflared) natively as an Unraid OS plugin rather than a Docker container, so you keep remote access to your Unraid server even if the array or Docker cannot start (for example, after a failed drive or during maintenance). Starts on boot before the array or Docker, includes automatic SHA256-verified security updates with USB flash persistence and automatic rollback, runs safely alongside an existing Docker cloudflared container as a backup replica, supports an optional custom Replica Hostname, keeps Prometheus metrics off by default to avoid port clashes, and includes a 3-step Quick Setup wizard.</Overview>
-  <Category>Network:Services Network:VPN Tools:System</Category>
+  <Category>Network:Proxy Network:VPN Security: Tools:System</Category>
+  <ExtraSearchTerms>cloudflare cloudflared tunnel argo zerotrust zero-trust remote access failover backup auto-update</ExtraSearchTerms>
   <Icon>https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.png</Icon>
   <ReadMe>https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/README.md</ReadMe>
   <MinVer>6.11.5</MinVer>
