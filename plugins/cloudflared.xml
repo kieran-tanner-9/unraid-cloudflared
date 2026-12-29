@@ -1,25 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Containers>
-  <Plugin>True</Plugin>
+<Plugin>
   <Name>Cloudflared</Name>
   <PluginURL>https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.plg</PluginURL>
-  <TemplateURL>https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugins/cloudflared.xml</TemplateURL>
   <PluginAuthor>Kieran Tanner</PluginAuthor>
-  <Category>Network:Services Network:VPN Security: Tools:System</Category>
-  <MinVer>6.11.5</MinVer>
-  <Description>Native Unraid OS plugin for Cloudflare Tunnel (cloudflared) with automatic SHA256-verified security updates, USB flash persistence, automatic rollback, and Docker co-existence.</Description>
-  <Overview>
-    Runs Cloudflare Tunnel (cloudflared) natively as an Unraid OS plugin rather than a Docker container, so you keep remote access to your Unraid server even if the array or Docker cannot start (for example, after a failed drive or during maintenance).
-
-    Key features:
-    - Starts on boot before the array or Docker
-    - Automatic SHA256-verified security updates persisted to the USB flash drive with automatic rollback on failure
-    - Safe to run alongside a Docker cloudflared container as a high-availability backup replica
-    - Optional custom Replica Hostname for Cloudflare Zero Trust without changing your Unraid server hostname
-    - Opt-in Prometheus Metrics (Off by default to prevent port clashes with Unraid or Docker) with live port-conflict warnings
-    - Simple 3-step Quick Setup wizard in the Unraid WebGUI
-  </Overview>
   <Support>https://github.com/kieran-tanner-9/unraid-cloudflared/issues</Support>
   <Project>https://github.com/kieran-tanner-9/unraid-cloudflared</Project>
+  <Overview>Runs Cloudflare Tunnel (cloudflared) natively as an Unraid OS plugin rather than a Docker container, so you keep remote access to your Unraid server even if the array or Docker cannot start (for example, after a failed drive or during maintenance). Starts on boot before the array or Docker, includes automatic SHA256-verified security updates with USB flash persistence and automatic rollback, runs safely alongside an existing Docker cloudflared container as a backup replica, supports an optional custom Replica Hostname, keeps Prometheus metrics off by default to avoid port clashes, and includes a 3-step Quick Setup wizard.</Overview>
+  <Category>Network:Services Network:VPN Tools:System</Category>
   <Icon>https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.png</Icon>
-</Containers>
+  <ReadMe>https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/README.md</ReadMe>
+  <MinVer>6.11.5</MinVer>
+  <License>MIT</License>
+</Plugin>
