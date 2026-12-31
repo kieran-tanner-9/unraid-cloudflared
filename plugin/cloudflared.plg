@@ -4,7 +4,7 @@
 <PLUGIN
   name="cloudflared"
   author="Kieran Tanner"
-  version="2026.12.2h"
+  version="2026.12.2i"
   launch="Settings/Cloudflared"
   pluginURL="https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.plg"
   support="https://github.com/kieran-tanner-9/unraid-cloudflared/issues"
@@ -14,12 +14,14 @@
 
 <CHANGES>
 <![CDATA[
-###2026.12.2h###
+###2026.12.2i###
 
 - Bundled cloudflared 2026.12.2 (SHA256 verified)
-- Native Unraid OS plugin (starts on boot independent of array and Docker)
-- Built-in automatic security updates with SHA256 verification, USB flash persistence, and automatic rollback
-- Hardened service management (TUNNEL_TOKEN passed via env, safe config parsing, CSRF-protected WebGUI)
+- Explicit server-side CSRF validation (defence in depth against /var/local/emhttp/var.ini) and HTTP method guards on all AJAX endpoints
+- Strict server-side validation for every config setting before saving
+- Write-only Tunnel Token in WebGUI (never echoed back to browser once saved) with automatic log redaction and Show/Hide toggle
+- UI/UX improvements: Replica Hostname shown in Status card, log search filter, error/warning log highlighting, and clear-logs confirmation
+- Native Unraid OS plugin (starts on boot independent of array and Docker) with automatic SHA256-verified security updates, USB flash persistence, and automatic rollback
 ]]>
 </CHANGES>
 
@@ -28,9 +30,9 @@
 <SHA256>758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2</SHA256>
 </FILE>
 
-<FILE Name="/boot/config/plugins/cloudflared/cloudflared-utils-1.2.5-noarch-1.txz">
-<URL>https://github.com/kieran-tanner-9/unraid-cloudflared/releases/download/2026.12.2h/cloudflared-utils-1.2.5-noarch-1.txz</URL>
-<SHA256>bd652ffe93033b09c77777127ba162af0b688f6eb0e5f3bbb522077313db2a28</SHA256>
+<FILE Name="/boot/config/plugins/cloudflared/cloudflared-utils-1.3.0-noarch-1.txz">
+<URL>https://github.com/kieran-tanner-9/unraid-cloudflared/releases/download/2026.12.2i/cloudflared-utils-1.3.0-noarch-1.txz</URL>
+<SHA256>e05c11cc0de82070e99dcb2785ddbc957633ab15f5063a719de5e28b83f890a6</SHA256>
 </FILE>
 
 <!--
@@ -169,7 +171,7 @@ fi
 
 # Install plugin WebGUI & scripts package
 log "Installing package..."
-upgradepkg --install-new --reinstall "$FLASH_DIR/cloudflared-utils-1.2.5-noarch-1.txz"
+upgradepkg --install-new --reinstall "$FLASH_DIR/cloudflared-utils-1.3.0-noarch-1.txz"
 
 # Set proper permissions
 log "Setting permissions..."
@@ -178,14 +180,14 @@ find /usr/local/emhttp/plugins/cloudflared/include -name "*.php" -exec chmod 644
 
 # Create version file
 mkdir -p /var/local/emhttp/plugins/cloudflared
-echo "VERSION=2026.12.2h" > /var/local/emhttp/plugins/cloudflared/cloudflared.ini
+echo "VERSION=2026.12.2i" > /var/local/emhttp/plugins/cloudflared/cloudflared.ini
 echo "BRANCH=main" >> /var/local/emhttp/plugins/cloudflared/cloudflared.ini
 
 # Cleanup old package and versioned binary files (preserving cloudflared-auto* and config/)
 log "Cleaning up old versions..."
 for f in "$FLASH_DIR"/cloudflared-utils-*.txz; do
     [ -e "$f" ] || continue
-    [ "$(basename "$f")" = "cloudflared-utils-1.2.5-noarch-1.txz" ] || rm -f "$f"
+    [ "$(basename "$f")" = "cloudflared-utils-1.3.0-noarch-1.txz" ] || rm -f "$f"
 done
 for f in "$FLASH_DIR"/cloudflared-[0-9]*; do
     [ -e "$f" ] || continue
@@ -220,7 +222,7 @@ log "Installation completed successfully"
 echo ""
 echo "----------------------------------------------------"
 echo " Cloudflared has been installed."
-echo " Version: 2026.12.2h"
+echo " Version: 2026.12.2i"
 echo " Access settings under Settings -> Network Services -> Cloudflared"
 echo "----------------------------------------------------"
 echo ""

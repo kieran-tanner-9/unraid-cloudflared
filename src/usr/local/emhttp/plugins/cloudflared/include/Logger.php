@@ -87,8 +87,24 @@ class Logger {
         if (empty($logs)) {
             return "<div class='log-line'>No logs available</div>";
         }
+
+        // Never show the saved tunnel token in the WebGUI, even if it ends up in a log line
+        $token = '';
+        if (class_exists('\\Cloudflared\\Config')) {
+            $token = (string)Config::getInstance()->get('TUNNEL_TOKEN', '');
+        }
+
         foreach ($logs as $line) {
-            $output .= "<div class='log-line'>" . htmlspecialchars($line, ENT_QUOTES, 'UTF-8') . "</div>";
+            if ($token !== '' && strlen($token) >= 20) {
+                $line = str_replace($token, '[REDACTED]', $line);
+            }
+            $cls = 'log-line';
+            if (preg_match('/\b(ERR|ERROR|FTL|FATAL)\b/i', $line)) {
+                $cls .= ' log-line-error';
+            } elseif (preg_match('/\b(WRN|WARN|WARNING)\b/i', $line)) {
+                $cls .= ' log-line-warn';
+            }
+            $output .= "<div class='{$cls}'>" . htmlspecialchars($line, ENT_QUOTES, 'UTF-8') . "</div>";
         }
         return $output;
     }

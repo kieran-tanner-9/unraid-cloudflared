@@ -1,17 +1,14 @@
 <?php
 namespace Cloudflared;
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-    http_response_code(405);
-    header('Allow: POST');
-    header('Content-Type: application/json');
-    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
-    exit;
-}
+$docroot = $docroot ?? $_SERVER['DOCUMENT_ROOT'] ?: '/usr/local/emhttp';
+require_once "$docroot/plugins/cloudflared/include/Security.php";
+
+// Must run before any plugin class is loaded or any action is taken
+Security::requirePostWithCsrf(true);
 
 header('Content-Type: application/json');
 
-$docroot = $docroot ?? $_SERVER['DOCUMENT_ROOT'] ?: '/usr/local/emhttp';
 require_once "$docroot/plugins/cloudflared/include/ServiceManager.php";
 require_once "$docroot/plugins/cloudflared/include/Config.php";
 require_once "$docroot/plugins/cloudflared/include/Logger.php";

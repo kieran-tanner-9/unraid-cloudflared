@@ -227,6 +227,7 @@ class CloudflaredBuilder:
             'images/cloudflared.png',
             'include/Config.php',
             'include/Logger.php',
+            'include/Security.php',
             'include/ServiceManager.php',
             'include/install_functions.sh',
             'include/ajax/fetch_logs.php',

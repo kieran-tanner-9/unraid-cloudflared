@@ -17,9 +17,11 @@
 ###{{VERSION}}###
 
 - Bundled cloudflared {{CLOUDFLARED_VERSION}} (SHA256 verified)
-- Native Unraid OS plugin (starts on boot independent of array and Docker)
-- Built-in automatic security updates with SHA256 verification, USB flash persistence, and automatic rollback
-- Hardened service management (TUNNEL_TOKEN passed via env, safe config parsing, CSRF-protected WebGUI)
+- Explicit server-side CSRF validation (defence in depth against /var/local/emhttp/var.ini) and HTTP method guards on all AJAX endpoints
+- Strict server-side validation for every config setting before saving
+- Write-only Tunnel Token in WebGUI (never echoed back to browser once saved) with automatic log redaction and Show/Hide toggle
+- UI/UX improvements: Replica Hostname shown in Status card, log search filter, error/warning log highlighting, and clear-logs confirmation
+- Native Unraid OS plugin (starts on boot independent of array and Docker) with automatic SHA256-verified security updates, USB flash persistence, and automatic rollback
 ]]>
 </CHANGES>
 

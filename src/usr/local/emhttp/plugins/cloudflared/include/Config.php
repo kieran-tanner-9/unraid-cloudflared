@@ -83,12 +83,7 @@ class Config {
             return;
         }
         // Strip CR/LF and null bytes to prevent config injection
-        $clean = str_replace(["\r", "\n", "\0"], '', trim((string)$value));
-        // If user pasted the full Cloudflare install command instead of just the token, extract the token
-        if ($key === 'TUNNEL_TOKEN' && preg_match('/(?:service\s+install|--token)\s+([^\s"\']+)/i', $clean, $m)) {
-            $clean = $m[1];
-        }
-        $this->config[$key] = $clean;
+        $this->config[$key] = self::normalise($key, $value);
     }
 
     public function save() {
@@ -114,6 +109,88 @@ class Config {
 
     public function getAll() {
         return $this->config;
+    }
+
+    /**
+     * Normalise a submitted value (trim, strip control chars, extract pasted token).
+     */
+    public static function normalise($key, $value) {
+        $clean = str_replace(["\r", "\n", "\0"], '', trim((string)$value));
+        if ($key === 'TUNNEL_TOKEN' && preg_match('/(?:service\s+install|--token)\s+([^\s"\']+)/i', $clean, $m)) {
+            $clean = $m[1];
+        }
+        return $clean;
+    }
+
+    /**
+     * Validate a submitted value. Returns null if valid, or a plain-English error.
+     */
+    public static function validate($key, $value) {
+        $allowed = [
+            'SERVICE' => ['enabled', 'disabled'],
+            'TUNNEL_REGION' => ['', 'us'],
+            'TUNNEL_TRANSPORT_PROTOCOL' => ['auto', 'quic', 'http2'],
+            'TUNNEL_EDGE_IP_VERSION' => ['auto', '4', '6'],
+            'TUNNEL_METRICS_ENABLED' => ['enabled', 'disabled'],
+            'TUNNEL_METRICS_CONFLICT' => ['disable_temp', 'random_port', 'fail'],
+            'TUNNEL_LOGLEVEL' => ['info', 'warn', 'error', 'debug', 'fatal'],
+            'AUTO_UPDATE' => ['enabled', 'disabled'],
+            'AUTO_UPDATE_SCHEDULE' => ['6h', 'daily', 'weekly'],
+            'AUTO_UPDATE_NOTIFY' => ['enabled', 'disabled'],
+        ];
+
+        if (isset($allowed[$key])) {
+            return in_array($value, $allowed[$key], true) ? null : "Invalid value for {$key}.";
+        }
+
+        switch ($key) {
+            case 'TUNNEL_TOKEN':
+                if ($value === '') {
+                    return null;
+                }
+                return preg_match('/^[A-Za-z0-9_\-+\/=.]{40,4096}$/', $value)
+                    ? null
+                    : 'That doesn\'t look like a Cloudflare Tunnel Token. Paste the long string starting with "eyJ..." from Cloudflare Zero Trust.';
+
+            case 'TUNNEL_REPLICA_HOSTNAME':
+                if ($value === '') {
+                    return null;
+                }
+                return preg_match('/^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/', $value)
+                    ? null
+                    : 'Replica Hostname must be a single word or words separated by hyphens (e.g. tower or tower-backup).';
+
+            case 'TUNNEL_RETRIES':
+                return (ctype_digit($value) && (int)$value >= 1 && (int)$value <= 20)
+                    ? null
+                    : 'Retry Count must be a whole number between 1 and 20.';
+
+            case 'TUNNEL_GRACE_PERIOD':
+                return preg_match('/^\d{1,4}(ms|s|m|h)$/', $value)
+                    ? null
+                    : 'Grace Period must be a number followed by ms, s, m or h (e.g. 30s).';
+
+            case 'TUNNEL_METRICS':
+                if ($value === '') {
+                    return null;
+                }
+                if (!preg_match('/^(\[[0-9A-Fa-f:]+\]|[A-Za-z0-9.\-]+):(\d{1,5})$/', $value, $m) || (int)$m[2] > 65535) {
+                    return 'Metrics Endpoint must be an address and port, e.g. 0.0.0.0:46495 or 127.0.0.1:46495.';
+                }
+                return null;
+
+            case 'TUNNEL_EDGE_BIND_ADDRESS':
+                return ($value === '' || filter_var($value, FILTER_VALIDATE_IP) !== false)
+                    ? null
+                    : 'Edge Bind Address must be a valid IP address, or left blank.';
+
+            case 'TUNNEL_ORIGIN_CERT':
+                return ($value === '' || (preg_match('/^\/[A-Za-z0-9._\/\-]+$/', $value) && strpos($value, '..') === false))
+                    ? null
+                    : 'Origin Certificate must be an absolute file path (e.g. /boot/config/plugins/cloudflared/cert.pem), or left blank.';
+        }
+
+        return null;
     }
 
     public function getAutoUpdateFields() {
@@ -158,7 +235,7 @@ class Config {
                 'name' => 'TUNNEL_TOKEN',
                 'label' => 'Tunnel Token',
                 'type' => 'password',
-                'help' => 'Required for tunnel authentication. Get this from your Cloudflare Zero Trust dashboard (passed securely via environment variable).',
+                'help' => 'Required for tunnel authentication. Get this from Cloudflare Zero Trust → Networks → Tunnels. For security it is never shown again once saved — leave blank to keep your current token, or paste a new one to replace it.',
                 'placeholder' => 'Your Cloudflare tunnel token',
             ],
             [

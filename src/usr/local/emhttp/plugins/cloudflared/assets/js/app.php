@@ -3,6 +3,32 @@ function getCsrfToken() {
     return window.CLOUDFLARED_CSRF_TOKEN || $('input[name="csrf_token"]').val() || '';
 }
 
+function describeAjaxError(jqXHR, prefix, fallback) {
+    if (jqXHR && jqXHR.responseJSON && jqXHR.responseJSON.message) {
+        return jqXHR.responseJSON.message;
+    }
+    if (jqXHR && jqXHR.status === 403) {
+        return 'Your session security token has expired. Please refresh the page and try again.';
+    }
+    return prefix + ': ' + (fallback || 'unknown error');
+}
+
+function togglePasswordField(inputId, btn) {
+    const $input = $('#' + inputId);
+    const $btn = $(btn);
+    if ($input.attr('type') === 'password') {
+        $input.attr('type', 'text');
+        $btn.text('Hide');
+    } else {
+        $input.attr('type', 'password');
+        $btn.text('Show');
+    }
+}
+
+function escapeHtml(text) {
+    return $('<div>').text(String(text || '')).html();
+}
+
 function isValidReplicaHostname(value) {
     if (!value) {
         return true;
@@ -37,11 +63,13 @@ function disableMetrics() {
         }
     }, 'json')
     .fail(function(jqXHR, textStatus, errorThrown) {
-        showAlert('error', 'Request failed: ' + (errorThrown || textStatus));
+        showAlert('error', describeAjaxError(jqXHR, 'Request failed', errorThrown || textStatus));
     });
 }
 
 function serviceAction(action) {
+    const $buttons = $('.quick-actions button');
+    $buttons.prop('disabled', true);
     showAlert('info', 'Executing ' + action + '...');
     $.post('/plugins/cloudflared/include/ajax/service_handler.php', {
         csrf_token: getCsrfToken(),
@@ -51,11 +79,13 @@ function serviceAction(action) {
             showAlert('success', response.message || 'Action completed');
             setTimeout(function() { window.location.reload(); }, 600);
         } else {
+            $buttons.prop('disabled', false);
             showAlert('error', (response && response.message) ? response.message : 'Action failed');
         }
     }, 'json')
     .fail(function(jqXHR, textStatus, errorThrown) {
-        showAlert('error', 'Request failed: ' + (errorThrown || textStatus));
+        $buttons.prop('disabled', false);
+        showAlert('error', describeAjaxError(jqXHR, 'Request failed', errorThrown || textStatus));
     });
 }
 
@@ -87,7 +117,7 @@ function updateAction(action) {
     .fail(function(jqXHR, textStatus, errorThrown) {
         $checkBtn.prop('disabled', false);
         $runBtn.prop('disabled', false);
-        showAlert('error', 'Update request failed: ' + (errorThrown || textStatus));
+        showAlert('error', describeAjaxError(jqXHR, 'Update request failed', errorThrown || textStatus));
     });
 }
 
@@ -137,7 +167,7 @@ $(function() {
         }, 'json')
         .fail(function(jqXHR, textStatus, errorThrown) {
             $('#btnWizardSubmit').prop('disabled', false);
-            showAlert('error', 'Setup failed: ' + (errorThrown || textStatus));
+            showAlert('error', describeAjaxError(jqXHR, 'Setup failed', errorThrown || textStatus));
         });
     });
 
@@ -175,7 +205,7 @@ $(function() {
         }, 'json')
         .fail(function(jqXHR, textStatus, errorThrown) {
             $('#btnApply').prop('disabled', false);
-            showAlert('error', 'Failed to save configuration: ' + (errorThrown || textStatus));
+            showAlert('error', describeAjaxError(jqXHR, 'Failed to save configuration', errorThrown || textStatus));
         });
     });
 
@@ -214,6 +244,14 @@ $(function() {
 
 let autoRefreshInterval;
 
+function filterLogs() {
+    const query = $.trim($('#logFilter').val() || '').toLowerCase();
+    $('#logContent .log-line').each(function() {
+        const text = $(this).text().toLowerCase();
+        $(this).toggle(!query || text.indexOf(query) !== -1);
+    });
+}
+
 function refreshLogs() {
     $.get('/plugins/cloudflared/include/ajax/fetch_logs.php')
         .done(function(data) {
@@ -222,22 +260,30 @@ function refreshLogs() {
             } else {
                 $('#logContent').html('<div class="log-line">No logs available</div>');
             }
+            filterLogs();
         })
         .fail(function(jqXHR, textStatus, errorThrown) {
-            $('#logContent').html('<div class="log-line error">Failed to fetch logs: ' + errorThrown + '</div>');
+            const msg = describeAjaxError(jqXHR, 'Failed to fetch logs', errorThrown || textStatus);
+            $('#logContent').html('<div class="log-line log-line-error">' + escapeHtml(msg) + '</div>');
         });
 }
 
 function clearLogs() {
+    if (!window.confirm('Clear all Cloudflared logs?')) {
+        return;
+    }
     $.post('/plugins/cloudflared/include/ajax/log_clear.php', {
         csrf_token: getCsrfToken()
     })
         .done(function(response) {
             $('#logContent').empty();
-            $('#logContent').append('<div class="log-line">' + $('<div>').text(response).html() + '</div>');
+            $('#logContent').append('<div class="log-line">' + escapeHtml(response) + '</div>');
         })
         .fail(function(jqXHR, textStatus, errorThrown) {
-            $('#logContent').html('<div class="log-line error">Failed to clear logs: ' + errorThrown + '</div>');
+            const msg = (jqXHR && jqXHR.responseText)
+                ? jqXHR.responseText
+                : describeAjaxError(jqXHR, 'Failed to clear logs', errorThrown || textStatus);
+            showAlert('error', msg);
         });
 }
 

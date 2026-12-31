@@ -161,6 +161,16 @@
     user-select: none;
 }
 
+.token-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.token-row .input-field {
+    flex: 1;
+}
+
 /* form styling */
 .form-grid {
     display: grid;
@@ -209,8 +219,14 @@
     border: 1px solid rgba(128, 128, 128, 0.25);
     border-radius: 4px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+}
+
+.log-filter-input {
+    min-width: 220px;
+    padding: 5px 8px;
 }
 
 .log-line {
@@ -219,6 +235,16 @@
     white-space: pre-wrap;
     font-size: 13px;
     line-height: 1.4;
+}
+
+.log-line-error {
+    color: #ff8a80;
+    background-color: rgba(244, 67, 54, 0.12);
+}
+
+.log-line-warn {
+    color: #ffd180;
+    background-color: rgba(255, 152, 0, 0.1);
 }
 
 #cloudflared_settings {

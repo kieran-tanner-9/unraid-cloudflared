@@ -157,9 +157,36 @@ class ServiceManager {
     public function applyConfig($newConfig) {
         $this->logger->log('Applying new configuration...', 'INFO');
 
+        // Normalise and validate everything before saving anything
+        $clean = [];
+        foreach ($newConfig as $key => $value) {
+            if (!is_string($key) || is_array($value)) {
+                continue;
+            }
+            $normalised = Config::normalise($key, $value);
+
+            // Blank token on the Settings page means "keep the saved token"
+            if ($key === 'TUNNEL_TOKEN' && $normalised === '' && $this->config->get('TUNNEL_TOKEN') !== '') {
+                continue;
+            }
+
+            $error = Config::validate($key, $normalised);
+            if ($error !== null) {
+                $this->logger->log("Rejected configuration value for {$key}", 'WARN');
+                return ['success' => false, 'message' => $error];
+            }
+            $clean[$key] = $normalised;
+        }
+
+        $willBeEnabled = ($clean['SERVICE'] ?? $this->config->get('SERVICE')) === 'enabled';
+        $tokenAfterSave = $clean['TUNNEL_TOKEN'] ?? $this->config->get('TUNNEL_TOKEN');
+        if ($willBeEnabled && $tokenAfterSave === '') {
+            return ['success' => false, 'message' => 'Please paste your Cloudflare Tunnel Token before enabling the service.'];
+        }
+        $newConfig = $clean;
+
         $wasRunning = $this->isRunning();
         $wasEnabled = $this->config->get('SERVICE') === 'enabled';
-        $willBeEnabled = ($newConfig['SERVICE'] ?? $this->config->get('SERVICE')) === 'enabled';
 
         foreach ($newConfig as $key => $value) {
             $this->config->set($key, $value);
