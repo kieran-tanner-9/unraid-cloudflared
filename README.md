@@ -48,7 +48,7 @@ Based on [mmatongo/unraid-cloudflared](https://github.com/mmatongo/unraid-cloudf
 - Your `TUNNEL_TOKEN` is passed via an environment variable rather than command-line arguments, keeping it hidden from `ps aux`. Once saved, it is never sent back to the browser, and it is redacted from the Logs tab.
 - The configuration file (`/boot/config/plugins/cloudflared/config/cloudflared.cfg`) is stored with `0600` permissions and parsed safely without running it through a shell.
 - Every setting is validated on the server before it is saved (allowed values only for dropdowns, and strict formats for the token, hostname, ports, addresses and paths).
-- All state-changing WebGUI endpoints only accept `POST` requests and check Unraid's `csrf_token` on the server themselves, on top of Unraid's own global check. Requests with a missing or wrong token are refused.
+- All state-changing WebGUI endpoints only accept `POST` requests (which Unraid's `local_prepend.php` validates against `csrf_token` via `hash_equals()` before unsetting the token), and [Security.php](src/usr/local/emhttp/plugins/cloudflared/include/Security.php) verifies that check ran — with a fail-closed fallback against `/var/local/emhttp/var.ini` if invoked outside `local_prepend.php`.
 - Log rotation uses `copytruncate`, so rotating logs never restarts or drops your active tunnel connection.
 
 ## Reporting a Security Issue
