@@ -57,12 +57,25 @@ If you spot a security problem, please open a [GitHub issue](https://github.com/
 
 ## Installation
 
+### Community Applications (Recommended)
+
+This plugin is listed in **Unraid Community Applications**:
+
+1. Open the **Apps** tab in your Unraid WebGUI.
+2. Search for **`Cloudflared`** and select the plugin by **Kieran Tanner**.
+3. Click **Install**.
+4. Open **Settings** → **Network Services** → **Cloudflared** and follow the 3-step Quick Setup.
+
+### Manual Installation (or Specific Version)
+
+If you prefer to install manually or pin a specific release:
+
 1. In your Unraid WebGUI, go to **Plugins** → **Install Plugin**.
 2. Paste the plugin URL below:
    ```text
    https://raw.githubusercontent.com/kieran-tanner-9/unraid-cloudflared/main/plugin/cloudflared.plg
    ```
-   *(Or use the latest release asset directly: `https://github.com/kieran-tanner-9/unraid-cloudflared/releases/latest/download/cloudflared.plg`)*
+   *(You can also install directly from the latest release: `https://github.com/kieran-tanner-9/unraid-cloudflared/releases/latest/download/cloudflared.plg`, or pick a specific version's `cloudflared.plg` from [GitHub Releases](https://github.com/kieran-tanner-9/unraid-cloudflared/releases).)*
 3. Click **Install**.
 4. Open **Settings** → **Network Services** → **Cloudflared** and follow the 3-step Quick Setup.
 
